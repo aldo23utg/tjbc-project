@@ -4,11 +4,19 @@ export interface AdminUser {
   role: string;
 }
 
+export interface AdminNavSubItem {
+  label: string;
+  href: string;
+  description: string;
+}
+
 export interface AdminNavItem {
   label: string;
   href: string;
-  icon: 'dashboard' | 'layanan' | 'karir' | 'pengaturan';
+  icon: 'dashboard' | 'layanan' | 'karir' | 'konten' | 'pengaturan';
   description: string;
+  section?: 'menu' | 'sistem';
+  children?: AdminNavSubItem[];
 }
 
 export type RequestStatus = 'Menunggu' | 'Diproses' | 'Selesai' | 'Ditolak';

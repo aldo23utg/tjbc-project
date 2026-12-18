@@ -27,11 +27,12 @@ export default function AdminShell({ user, children }: AdminShellProps) {
   return (
     <div className="min-h-screen flex bg-light-surface-secondary dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface">
       <AdminSidebar
+        user={user}
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
       />
 
-      <div className="flex-1 flex flex-col min-w-0 lg:pl-64">
+      <div className="flex-1 flex flex-col min-w-0 lg:pl-[296px]">
         <AdminHeader
           user={user}
           onOpenSidebar={() => setSidebarOpen(true)}
