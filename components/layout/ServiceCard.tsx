@@ -1,4 +1,5 @@
 import * as React from "react"
+import Link from "next/link"
 import { type IconComponent } from "@/components/ui/icons"
 
 import { Badge } from "@/components/ui/badge"
@@ -53,7 +54,7 @@ export function ServiceCard({
         </CardDescription>
         
         {/* CTA */}
-        <a
+        <Link
           href="/layanan"
           className="inline-flex items-center gap-2 text-primary font-semibold text-sm group-hover:gap-3 transition-all duration-300 mt-auto"
         >
@@ -62,7 +63,7 @@ export function ServiceCard({
             <path d="M5 12h14" />
             <path d="m12 5 7 7-7 7" />
           </svg>
-        </a>
+        </Link>
       </CardHeader>
     </Card>
   )

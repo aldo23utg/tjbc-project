@@ -44,39 +44,47 @@ export default function VisiMisiSection() {
     <section
       ref={container}
       id="tentang"
-      className="py-section-sm lg:py-section-lg bg-light-surface-secondary dark:bg-dark-surface-secondary border-b border-light-border dark:border-dark-border"
+      className="bg-light-surface-secondary/75 dark:bg-dark-surface"
     >
-      <div className="max-w-7xl mx-auto px-6 lg:px-12">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
-          <div className="lg:col-span-5 lg:sticky lg:top-28 flex flex-col gap-6 anim-visi">
-            <span className="font-mono text-mono-sm uppercase text-light-primary dark:text-dark-accent-blue">
-              VISI PERUSAHAAN
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 md:py-3">
+        <div className="rounded-[28px] lg:rounded-[36px] bg-light-surface-card dark:bg-dark-surface-card border border-light-border/90 dark:border-dark-border shadow-[0_12px_40px_rgba(11,79,158,0.06)] dark:shadow-[0_16px_44px_rgba(0,0,0,0.42)] p-6 sm:p-8 lg:p-12">
+          <div className="anim-visi">
+            <span className="font-mono text-mono-sm uppercase tracking-[0.14em] font-semibold text-light-primary dark:text-dark-accent-blue">
+              VISI &amp; MISI TJBC
             </span>
-            <blockquote className="border-l-2 border-light-primary dark:border-dark-accent-blue pl-6">
-              <p className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface dark:text-dark-on-surface text-balance">
-                Menjadi mitra strategis terdepan di Indonesia dalam pengelolaan fasilitas,
-                kebersihan profesional, dan penyediaan tenaga alih daya yang berintegritas serta
-                berstandar internasional.
-              </p>
-            </blockquote>
           </div>
 
-          <div className="lg:col-span-7 flex flex-col gap-6 anim-visi">
-            <span className="font-mono text-mono-sm uppercase text-light-primary dark:text-dark-accent-blue">
-              MISI KAMI
-            </span>
+          <div className="mt-6 lg:mt-8 grid grid-cols-1 lg:grid-cols-12 gap-7 sm:gap-8 lg:gap-12 items-start">
+            <div className="lg:col-span-5 lg:sticky lg:top-28 anim-visi">
+              <div className="rounded-[20px] sm:rounded-[24px] bg-light-surface-secondary/65 dark:bg-dark-surface-secondary/80 border border-light-border/90 dark:border-dark-border p-5 sm:p-7">
+                <span className="font-label text-label-md uppercase tracking-[0.08em] font-semibold text-light-primary dark:text-dark-accent-blue">
+                  VISI
+                </span>
+                <p className="mt-3 font-body text-[15px] leading-[1.65] sm:text-body-lg font-medium text-light-on-surface dark:text-dark-on-surface text-pretty">
+                  Menjadi mitra strategis terdepan di Indonesia dalam pengelolaan fasilitas,
+                  kebersihan profesional, dan penyediaan tenaga alih daya yang berintegritas serta
+                  berstandar internasional.
+                </p>
+              </div>
+            </div>
 
-            <div className="border-t border-light-border dark:border-dark-border divide-y divide-light-border dark:divide-dark-border">
-              {misiItems.map((item, idx) => (
-                <div key={idx} className="py-7 grid grid-cols-12 gap-4 items-center">
-                  <span className="col-span-2 sm:col-span-1 font-mono text-mono-sm text-light-primary dark:text-dark-accent-blue">
-                    {String(idx + 1).padStart(2, '0')}
-                  </span>
-                  <p className="col-span-10 sm:col-span-11 font-body text-body-lg text-light-on-surface dark:text-dark-on-surface text-pretty">
-                    {item}
-                  </p>
-                </div>
-              ))}
+            <div className="lg:col-span-7 flex flex-col anim-visi">
+              <span className="font-label text-label-md uppercase tracking-[0.08em] font-semibold text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                MISI
+              </span>
+
+              <ol className="mt-5 flex flex-col gap-5 sm:gap-6">
+                {misiItems.map((item, idx) => (
+                  <li key={idx} className="flex items-start gap-4">
+                    <span className="font-mono text-mono-md font-semibold text-light-primary dark:text-dark-accent-blue shrink-0 pt-[2px]">
+                      {String(idx + 1).padStart(2, '0')}
+                    </span>
+                    <p className="font-body text-[15px] leading-[1.6] sm:text-body-lg text-light-on-surface dark:text-dark-on-surface text-pretty">
+                      {item}
+                    </p>
+                  </li>
+                ))}
+              </ol>
             </div>
           </div>
         </div>

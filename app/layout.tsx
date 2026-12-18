@@ -1,10 +1,6 @@
 import type { Metadata } from 'next';
 import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
-import Navbar from '@/components/layout/Navbar';
-import Footer from '@/components/layout/Footer';
-import LayoutShell from '@/components/layout/LayoutShell';
-import SmoothScroller from '@/components/layout/SmoothScroller';
 import { ThemeProvider } from '@/components/providers/ThemeProvider';
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -15,13 +11,13 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 
 const inter = Inter({
   subsets: ['latin'],
-  weight: ['400', '500'],
+  weight: ['400', '500', '600'],
   variable: '--font-inter',
 });
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ['latin'],
-  weight: ['400', '500'],
+  weight: ['400', '500', '600'],
   variable: '--font-jetbrains-mono',
 });
 
@@ -60,11 +56,7 @@ export default function RootLayout({
         className={`${plusJakartaSans.variable} ${inter.variable} ${jetbrainsMono.variable} bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased selection:bg-light-primary selection:text-light-on-primary`}
       >
         <ThemeProvider defaultTheme="system">
-          <SmoothScroller>
-            <LayoutShell navbar={<Navbar />} footer={<Footer />}>
-              {children}
-            </LayoutShell>
-          </SmoothScroller>
+          {children}
         </ThemeProvider>
       </body>
     </html>

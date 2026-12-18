@@ -42,6 +42,15 @@ const testimonials = [
   },
 ];
 
+function getInitials(author: string) {
+  return author
+    .split(' ')
+    .map((part) => part[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+}
+
 export default function PortofolioSection() {
   const container = useRef<HTMLElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -76,27 +85,75 @@ export default function PortofolioSection() {
     setActiveIndex((prev) => (prev + 1) % testimonials.length);
   };
 
-  const current = testimonials[activeIndex];
+  const visibleTestimonials = [0, 1, 2].map(
+    (offset) => testimonials[(activeIndex + offset) % testimonials.length]
+  );
 
   return (
     <section
       ref={container}
       id="portofolio"
-      className="py-section-sm lg:py-section-lg bg-light-surface-secondary dark:bg-dark-surface-secondary border-b border-light-border dark:border-dark-border"
+      className="bg-light-surface-secondary/75 dark:bg-dark-surface"
     >
-      <div className="max-w-7xl mx-auto px-6 lg:px-12">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 pb-10 border-b border-light-border dark:border-dark-border anim-port">
-          <div className="flex flex-col gap-2">
-            <span className="font-mono text-mono-sm uppercase text-light-primary dark:text-dark-accent-blue">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 md:py-3">
+        <div className="rounded-[28px] lg:rounded-[36px] bg-light-surface-card dark:bg-dark-surface-card border border-light-border/90 dark:border-dark-border shadow-[0_12px_40px_rgba(11,79,158,0.06)] dark:shadow-[0_16px_44px_rgba(0,0,0,0.42)] p-6 sm:p-8 lg:p-12">
+          <div className="anim-port">
+            <span className="font-mono text-mono-sm uppercase tracking-[0.14em] font-semibold text-light-primary dark:text-dark-accent-blue">
               PORTOFOLIO &amp; ULASAN KLIEN
             </span>
-            <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface dark:text-dark-on-surface">
-              Dipercaya Berbagai Institusi Korporat
-            </h2>
           </div>
 
-          <div className="flex items-center gap-4">
-            <span className="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface tabular-nums">
+          <div className="mt-8 sm:mt-10 grid grid-cols-1 lg:grid-cols-3 gap-7 xl:gap-8 items-stretch anim-port">
+            {visibleTestimonials.map((item, idx) => (
+              <div
+                key={item.id}
+                className={`${idx > 0 ? 'hidden lg:flex' : 'flex'} max-w-2xl lg:max-w-none w-full mx-auto flex-col items-center`}
+              >
+                <div className="relative w-full pt-5 flex-1 flex flex-col">
+                  <div className="relative flex-1 flex items-center justify-center rounded-[28px] sm:rounded-[32px] rounded-br-[8px] bg-white border border-light-border/90 dark:border-white/20 shadow-[0_16px_44px_rgba(11,79,158,0.08)] dark:shadow-[0_16px_44px_rgba(0,0,0,0.45)] px-6 sm:px-8 pt-10 sm:pt-12 pb-20 sm:pb-24 text-center">
+                    <div
+                      className="absolute -top-5 left-1/2 -translate-x-1/2 inline-flex items-center justify-center w-10 h-10 rounded-full bg-gradient-to-br from-light-primary to-[#1E6FD9] text-white font-mono text-mono-md font-semibold shadow-[0_6px_16px_rgba(11,79,158,0.28)]"
+                      aria-hidden="true"
+                    >
+                      {item.id}
+                    </div>
+
+                    <blockquote className="font-body text-[15px] leading-[1.7] text-light-on-surface-muted text-pretty">
+                      &ldquo;{item.quote}&rdquo;
+                    </blockquote>
+                  </div>
+
+                  <div className="relative z-10 -mt-14 sm:-mt-16 mx-auto w-28 h-28 sm:w-32 sm:h-32 shrink-0 rounded-full bg-white p-2.5 shadow-[0_10px_28px_rgba(11,79,158,0.10)] dark:shadow-[0_10px_28px_rgba(0,0,0,0.45)]">
+                    <div className="w-full h-full rounded-full border-[1.5px] border-dashed border-light-primary/45 p-2">
+                      <div
+                        className="w-full h-full rounded-full bg-gradient-to-br from-light-primary/15 to-light-primary/[0.04] flex items-center justify-center"
+                        aria-hidden="true"
+                      >
+                        <span className="font-display text-xl sm:text-2xl font-bold tracking-tight text-light-primary">
+                          {getInitials(item.author)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-4 text-center flex flex-col items-center gap-1">
+                  <span className="font-display text-[20px] sm:text-headline-md font-bold text-light-on-surface dark:text-dark-on-surface">
+                    {item.author}
+                  </span>
+                  <span className="font-label text-[13px] sm:text-label-lg font-semibold text-light-primary dark:text-dark-accent-blue">
+                    {item.role}
+                  </span>
+                  <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                    {item.company}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-8 sm:mt-10 flex items-center justify-end gap-4 anim-port">
+            <span className="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">
               {String(activeIndex + 1).padStart(2, '0')} /{' '}
               {String(testimonials.length).padStart(2, '0')}
             </span>
@@ -105,7 +162,7 @@ export default function PortofolioSection() {
                 type="button"
                 onClick={handlePrev}
                 aria-label="Testimoni sebelumnya"
-                className="inline-flex items-center justify-center w-11 h-11 rounded-sm border border-light-border dark:border-dark-border bg-light-surface-card dark:bg-dark-surface-card text-light-on-surface dark:text-dark-on-surface transition-colors duration-state-change hover:border-light-primary dark:hover:border-dark-primary hover:text-light-primary dark:hover:text-dark-accent-blue cursor-pointer"
+                className="inline-flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full border border-light-border dark:border-dark-border bg-light-surface-card dark:bg-dark-surface-secondary text-light-on-surface dark:text-dark-on-surface shadow-[0_2px_8px_rgba(10,25,47,0.04)] transition-all duration-state-change hover:border-light-primary dark:hover:border-dark-accent-blue hover:bg-light-primary hover:text-white dark:hover:bg-dark-primary dark:hover:text-white active:translate-y-[1px] active:scale-95 cursor-pointer"
               >
                 <svg
                   className="w-4 h-4"
@@ -117,8 +174,8 @@ export default function PortofolioSection() {
                 >
                   <path
                     d="M13 8H3M7 4L3 8l4 4"
-                    strokeLinecap="square"
-                    strokeLinejoin="miter"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
                   />
                 </svg>
               </button>
@@ -126,7 +183,7 @@ export default function PortofolioSection() {
                 type="button"
                 onClick={handleNext}
                 aria-label="Testimoni berikutnya"
-                className="inline-flex items-center justify-center w-11 h-11 rounded-sm border border-light-border dark:border-dark-border bg-light-surface-card dark:bg-dark-surface-card text-light-on-surface dark:text-dark-on-surface transition-colors duration-state-change hover:border-light-primary dark:hover:border-dark-primary hover:text-light-primary dark:hover:text-dark-accent-blue cursor-pointer"
+                className="inline-flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full border border-light-border dark:border-dark-border bg-light-surface-card dark:bg-dark-surface-secondary text-light-on-surface dark:text-dark-on-surface shadow-[0_2px_8px_rgba(10,25,47,0.04)] transition-all duration-state-change hover:border-light-primary dark:hover:border-dark-accent-blue hover:bg-light-primary hover:text-white dark:hover:bg-dark-primary dark:hover:text-white active:translate-y-[1px] active:scale-95 cursor-pointer"
               >
                 <svg
                   className="w-4 h-4"
@@ -138,37 +195,11 @@ export default function PortofolioSection() {
                 >
                   <path
                     d="M3 8h10M9 4l4 4-4 4"
-                    strokeLinecap="square"
-                    strokeLinejoin="miter"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
                   />
                 </svg>
               </button>
-            </div>
-          </div>
-        </div>
-
-        <div className="pt-12 lg:pt-16 anim-port">
-          <div className="min-h-[220px] flex flex-col justify-between gap-10 transition-opacity duration-state-change">
-            <div
-              key={current.id}
-              className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start"
-            >
-              <div className="lg:col-span-9">
-                <blockquote className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface dark:text-dark-on-surface text-balance">
-                  &ldquo;{current.quote}&rdquo;
-                </blockquote>
-              </div>
-              <div className="lg:col-span-3 lg:border-l lg:border-light-border lg:dark:border-dark-border lg:pl-8 flex flex-col gap-1">
-                <span className="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface">
-                  {current.author}
-                </span>
-                <span className="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                  {current.role}
-                </span>
-                <span className="font-mono text-mono-sm uppercase text-light-primary dark:text-dark-accent-blue pt-2">
-                  {current.company}
-                </span>
-              </div>
             </div>
           </div>
         </div>

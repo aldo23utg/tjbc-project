@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef } from 'react';
+import Link from 'next/link';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -9,54 +10,33 @@ gsap.registerPlugin(ScrollTrigger);
 
 const layananData = [
   {
-    number: '01.',
+    number: '01',
+    // tag: 'SOP BERSTANDAR K3',
     title: 'General Cleaning',
-    description:
-      'Pemeliharaan kebersihan menyeluruh untuk gedung perkantoran, pusat perbelanjaan, rumah sakit, dan fasilitas industri dengan standar higienitas ketat.',
-    bullets: [
-      'Daily Office & Lobby Care',
-      'Kristalisasi Marmer & Granit',
-      'Pembersihan Kaca Fasad',
-      'Deep Cleaning Pasca-Konstruksi',
-    ],
-    image:
-      'https://lh3.googleusercontent.com/aida/ALJJyrDh160jh59qq3KXTh3F3VJNMJG4MdMvkRM8G5RtNOd8DnqcVCr5FOk1u-NO6VAnHBrWtQ21HgjyEbR4H22xRN5zQtfUi_MxjVJ3EvDAzCkLrP7AI6EU2Y4wePtXATgPz72fxj7R1mhxrPX7fyzUWJarnwIj-5dJByZBOzSNZz5T91zVFvNeTik9Q9Wemf3udU0SqbAFge_Et9ME0BDt2JnHtHwRCHNQCvx_HYn1CP3aPLXrlz7yr9T89HL_v10izXaXQw',
-    alt: 'Layanan General Cleaning TJBC di gedung perkantoran',
-    tag: 'SOP BERSTANDAR K3',
+    description: 'Pembersihan gedung komersial 24 sektor dan properti residensial.',
+    ctaLabel: 'Atur Jadwal',
+    href: '/layanan',
+    featured: true,
   },
   {
-    number: '02.',
+    number: '02',
+    // tag: 'PEMELIHARAAN BERKALA',
     title: 'Perawatan Taman',
-    description:
-      'Pengelolaan lanskap dan ruang terbuka hijau korporat agar selalu tertata rapi, sehat, dan mendukung citra arsitektural kawasan bisnis Anda.',
-    bullets: [
-      'Pemangkasan & Pembentukan Tajuk',
-      'Pemupukan & Pengendalian Hama',
-      'Perawatan Tanaman Indoor & Atrium',
-      'Renovasi & Penataan Lanskap',
-    ],
-    image:
-      'https://lh3.googleusercontent.com/aida/ALJJyrAdvaB_CJ4uP7uE-zOB1K1Xk_7SfHWbY_RX-IJJF_Kg5XgL6L2RquZhOyTRWsgBE7jAqGCBR2kctrf_Qc9qlwQOWVo9i4EOVOuZE4ydJJssEdnfDkkqlx3laOMnTXBAhn0zDFmBx6RTR2Bpibj3GMnAN9zBVUfHjY2AokT6CYLnuS8yYX_JjA84vo20JvsmoO8abjRuPi20xdVrHbnXkYpyAWxmQQW1zmEfXxa3q-PrRDYYFK8IrBeDU8qWQv7GozHA',
-    alt: 'Layanan Perawatan Taman dan Lanskap Korporat TJBC',
-    tag: 'PEMELIHARAAN BERKALA',
+    description: 'Pemeliharaan lanskap korporat berkala kontrak 6–36 bulan.',
+    ctaLabel: 'Ajukan Kontrak',
+    href: '/layanan/kontrak-taman',
+    featured: false,
   },
   {
-    number: '03.',
+    number: '03',
+    // tag: 'LEGALITAS & BPJS PENUH',
     title: 'Perusahaan Alih Daya',
-    description:
-      'Penyediaan dan pengelolaan tenaga kerja pendukung profesional (outsourcing) dengan tata kelola administrasi ketenagakerjaan yang patuh hukum dan transparan.',
-    bullets: [
-      'Petugas Keamanan (Gada Pratama)',
-      'Pengemudi Eksekutif & Operasional',
-      'Resepsionis & Office Support',
-      'Teknisi Pemeliharaan Gedung',
-    ],
-    image:
-      'https://lh3.googleusercontent.com/aida/ALJJyrDW7fk0hF-3HaLgdp4_0KnmZVKpyPYr-jCeXyseDze_45iauVd9sgz3EivhqmO_4_YbYRcev5vqn9jXiUFw7EzRcQyc3fID7B1ewCxTv3I_rkRBgglz1zlFWRaBNMIpIHIHNl1RNfkg_ZO-TcXeMACi9NGJdxYO9BACrwn_qLSL-KMvz9KPvSWqWYalOt8UlPTf16JZvJqIXc2HQGBJ0V5OjtHXRu1lqdG9sxHnvyzoaplj7I65tiScLWo',
-    alt: 'Layanan Alih Daya Security dan Pengemudi Eksekutif TJBC',
-    tag: 'LEGALITAS & BPJS PENUH',
+    description: 'Office Boy/Girl, Satpam Gada Pratama, dan Supir Perusahaan.',
+    ctaLabel: 'Ajukan Kontrak',
+    href: '/layanan',
+    featured: false,
   },
-];
+] as const;
 
 export default function LayananSection() {
   const container = useRef<HTMLElement>(null);
@@ -69,7 +49,7 @@ export default function LayananSection() {
           y: 18,
           opacity: 0,
           duration: 0.45,
-          stagger: 0.12,
+          stagger: 0.1,
           ease: 'power3.out',
           clearProps: 'transform,opacity',
           scrollTrigger: {
@@ -87,91 +67,80 @@ export default function LayananSection() {
     <section
       ref={container}
       id="layanan"
-      className="py-section-sm lg:py-section-lg bg-light-surface dark:bg-dark-surface border-b border-light-border dark:border-dark-border"
+      className="bg-light-surface-secondary/75 dark:bg-dark-surface"
     >
-      <div className="max-w-7xl mx-auto px-6 lg:px-12">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-12 border-b border-light-border dark:border-dark-border anim-layanan">
-          <div className="flex flex-col gap-3 max-w-2xl">
-            <span className="font-mono text-mono-sm uppercase text-light-primary dark:text-dark-accent-blue">
-              CAKUPAN LAYANAN
-            </span>
-            <h2 className="font-headline text-headline-xl-mobile md:text-headline-xl text-light-on-surface dark:text-dark-on-surface text-balance">
-              Solusi Terstruktur untuk Kebutuhan Operasional Gedung &amp; Bisnis.
-            </h2>
-          </div>
-          <p className="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted max-w-sm">
-            Setiap unit layanan dikelola oleh koordinator lapangan khusus dengan laporan inspeksi
-            rutin.
-          </p>
-        </div>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 md:py-3">
+        <div className="rounded-[28px] lg:rounded-[36px] bg-light-surface-card dark:bg-dark-surface-card border border-light-border/90 dark:border-dark-border shadow-[0_12px_40px_rgba(11,79,158,0.06)] dark:shadow-[0_16px_44px_rgba(0,0,0,0.42)] p-6 sm:p-8 lg:p-12">
+          <h2 className="anim-layanan font-display text-[26px] leading-[1.2] tracking-[-0.02em] sm:text-headline-lg font-bold text-light-on-surface dark:text-dark-on-surface">
+            Layanan Kami
+          </h2>
 
-        <div className="divide-y divide-light-border dark:divide-dark-border">
-          {layananData.map((service) => (
-            <article
-              key={service.number}
-              className="group py-10 lg:py-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center transition-colors duration-state-change hover:bg-light-surface-card dark:hover:bg-dark-surface-card lg:px-6 lg:-mx-6 rounded-sm anim-layanan"
-            >
-              <div className="lg:col-span-2 flex items-baseline gap-3">
-                <span className="font-mono text-mono-lg-mobile md:text-mono-lg text-light-primary dark:text-dark-accent-blue">
-                  {service.number}
-                </span>
-              </div>
-
-              <div className="lg:col-span-6 flex flex-col gap-4">
-                <h3 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface dark:text-dark-on-surface">
-                  {service.title}
-                </h3>
-                <p className="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted max-w-prose">
-                  {service.description}
-                </p>
-                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 pt-2 font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
-                  {service.bullets.map((bullet) => (
-                    <li key={bullet} className="flex items-center gap-2">
-                      <span className="w-1.5 h-1.5 bg-light-primary dark:bg-dark-accent-blue rounded-none shrink-0" />
-                      <span>{bullet}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="lg:col-span-4 flex flex-col gap-3">
-                <div className="overflow-hidden rounded-sm border border-light-border dark:border-dark-border aspect-[16/9]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={service.image}
-                    alt={service.alt}
-                    loading="lazy"
-                    className="w-full h-full object-cover transition-transform duration-surface-enter group-hover:scale-[1.02]"
-                  />
-                </div>
-                <div className="flex items-center justify-between pt-1">
-                  <span className="font-mono text-mono-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                    {service.tag}
-                  </span>
-                  <a
-                    href="#kontak"
-                    className="inline-flex items-center gap-2 font-label text-label-lg text-light-primary dark:text-dark-accent-blue"
-                  >
-                    <span>Minta Penawaran</span>
-                    <svg
-                      className="w-4 h-4 transition-transform duration-state-change group-hover:translate-x-1"
-                      viewBox="0 0 16 16"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                      aria-hidden="true"
+          <div className="mt-5 sm:mt-7 grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
+            {layananData.map((service) => (
+              <article
+                key={service.number}
+                className={`anim-layanan rounded-[20px] sm:rounded-[24px] p-5 sm:p-6 flex flex-col justify-between gap-6 transition-colors duration-state-change ${
+                  service.featured
+                    ? 'bg-brand-blue text-on-brand-blue border border-brand-blue shadow-[0_10px_28px_rgba(11,79,158,0.22)] dark:shadow-[0_12px_32px_rgba(11,79,158,0.35)]'
+                    : 'bg-light-surface-secondary/65 dark:bg-dark-surface-secondary/80 border border-light-border/90 dark:border-dark-border'
+                }`}
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-4">
+                    <span
+                      className={`font-mono text-[11px] sm:text-mono-sm uppercase tracking-[0.1em] ${
+                        service.featured
+                          ? 'text-on-brand-blue/75'
+                          : 'text-light-on-surface-muted dark:text-dark-on-surface-muted'
+                      }`}
                     >
-                      <path
-                        d="M3 8h10M9 4l4 4-4 4"
-                        strokeLinecap="square"
-                        strokeLinejoin="miter"
-                      />
-                    </svg>
-                  </a>
+                      {/* {service.tag} */}
+                    </span>
+                    <span
+                      className={`font-mono text-[26px] sm:text-mono-lg leading-none font-semibold ${
+                        service.featured
+                          ? 'text-on-brand-blue'
+                          : 'text-light-primary dark:text-dark-accent-blue'
+                      }`}
+                    >
+                      {service.number}
+                    </span>
+                  </div>
+
+                  <h3
+                    className={`mt-4 font-display text-[22px] sm:text-headline-md leading-[1.2] font-bold ${
+                      service.featured
+                        ? 'text-on-brand-blue'
+                        : 'text-light-on-surface dark:text-dark-on-surface'
+                    }`}
+                  >
+                    {service.title}
+                  </h3>
+
+                  <p
+                    className={`mt-2.5 font-body text-[14px] leading-[1.6] sm:text-body-md text-pretty ${
+                      service.featured
+                        ? 'text-on-brand-blue/85'
+                        : 'text-light-on-surface-muted dark:text-dark-on-surface-muted'
+                    }`}
+                  >
+                    {service.description}
+                  </p>
                 </div>
-              </div>
-            </article>
-          ))}
+
+                <Link
+                  href={service.href}
+                  className={`inline-flex items-center justify-center w-full h-11 px-6 rounded-full font-label text-label-lg transition-all duration-state-change ease-state-change active:translate-y-[1px] active:scale-[0.99] ${
+                    service.featured
+                      ? 'bg-white text-light-primary shadow-[0_4px_12px_rgba(10,25,47,0.12)] hover:bg-light-surface-secondary'
+                      : 'bg-white text-deep-navy border border-light-border dark:border-white/20 shadow-[0_4px_12px_rgba(10,25,47,0.06)] hover:border-light-primary hover:bg-light-surface-secondary hover:text-light-primary'
+                  }`}
+                >
+                  <span>{service.ctaLabel}</span>
+                </Link>
+              </article>
+            ))}
+          </div>
         </div>
       </div>
     </section>
