@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Link from 'next/link';
 
 export default function LoginForm() {
   const router = useRouter();
@@ -27,7 +26,7 @@ export default function LoginForm() {
       const data = (await response.json()) as { error?: string };
 
       if (!response.ok) {
-        setError(data.error || 'Email atau kata sandi tidak valid.');
+        setError(data.error || 'Email atau password tidak valid.');
         return;
       }
 
@@ -37,7 +36,7 @@ export default function LoginForm() {
           ? nextPath
           : '/admin';
 
-      router.push(target);
+      router.replace(target);
       router.refresh();
     } catch {
       setError('Gagal terhubung ke server. Silakan coba lagi.');
@@ -47,16 +46,13 @@ export default function LoginForm() {
   }
 
   return (
-    <div className="w-full max-w-md rounded-sm border border-light-border dark:border-dark-border bg-light-surface-card dark:bg-dark-surface-card p-6 sm:p-8">
+    <div className="w-full max-w-sm rounded-sm border border-light-border dark:border-dark-border bg-light-surface-card dark:bg-dark-surface-card p-6 sm:p-8">
       <div className="mb-6">
-        <span className="font-mono text-mono-sm uppercase text-light-primary dark:text-dark-accent-blue">
-          Portal Internal TJBC
-        </span>
-        <h1 className="mt-1 font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
-          Masuk Panel Admin
+        <h1 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+          Login Admin
         </h1>
         <p className="mt-1 text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
-          Gunakan akun administrator untuk mengelola layanan dan lamaran kerja.
+          Masukkan email dan password untuk mengakses panel admin.
         </p>
       </div>
 
@@ -66,7 +62,7 @@ export default function LoginForm() {
             htmlFor="admin-email"
             className="block mb-1.5 text-label-lg text-light-on-surface dark:text-dark-on-surface"
           >
-            Email Admin
+            Email
           </label>
           <input
             id="admin-email"
@@ -85,7 +81,7 @@ export default function LoginForm() {
             htmlFor="admin-password"
             className="block mb-1.5 text-label-lg text-light-on-surface dark:text-dark-on-surface"
           >
-            Kata Sandi
+            Password
           </label>
           <input
             id="admin-password"
@@ -113,21 +109,9 @@ export default function LoginForm() {
           disabled={isSubmitting}
           className="w-full py-2.5 px-4 rounded-sm bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-lg hover:bg-primary-hover transition-colors duration-state-change disabled:opacity-50 cursor-pointer"
         >
-          {isSubmitting ? 'Memverifikasi...' : 'Masuk ke Dashboard'}
+          {isSubmitting ? 'Memverifikasi...' : 'Masuk'}
         </button>
       </form>
-
-      <div className="mt-6 pt-5 border-t border-light-border dark:border-dark-border flex items-center justify-between text-body-md">
-        <Link
-          href="/"
-          className="text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-primary dark:hover:text-dark-accent-blue transition-colors duration-state-change"
-        >
-          ← Kembali ke Beranda
-        </Link>
-        <span className="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-          TJBC v1.0
-        </span>
-      </div>
     </div>
   );
 }

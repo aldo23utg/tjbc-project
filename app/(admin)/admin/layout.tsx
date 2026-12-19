@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import AdminShell from '@/components/admin/layout/AdminShell';
-import { getAdminUserOrDefault } from '@/lib/auth';
+import { requireAdminSession } from '@/lib/auth';
 
 export const metadata: Metadata = {
   title: 'Panel Admin — PT Tunas Jaya Bersinar Cemerlang (TJBC)',
@@ -16,7 +16,7 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const user = await getAdminUserOrDefault();
+  const user = await requireAdminSession();
 
   return <AdminShell user={user}>{children}</AdminShell>;
 }

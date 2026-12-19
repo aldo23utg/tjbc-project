@@ -71,18 +71,6 @@ const columns: DataTableColumn<ServiceRequestItem>[] = [
 export default function AdminLayananPage() {
   return (
     <div className="space-y-6">
-      <div>
-        <span className="font-mono text-mono-sm uppercase text-light-primary dark:text-dark-accent-blue">
-          Modul Layanan
-        </span>
-        <h2 className="mt-1 font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
-          Daftar Permintaan & Kontrak Layanan
-        </h2>
-        <p className="mt-1 text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
-          Seluruh pengajuan dari form jadwal dan kontrak pada halaman publik akan masuk ke daftar ini.
-        </p>
-      </div>
-
       <DataTable
         title="Pengajuan Layanan"
         rows={SAMPLE_SERVICE_REQUESTS}
