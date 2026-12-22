@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
+import TjbcLogo from '@/components/ui/TjbcLogo';
 
 const NAV_ITEMS = [
   { href: '/', label: 'Beranda', code: '01', exact: true },
@@ -82,16 +83,15 @@ export default function Navbar() {
         >
           <Link
             href="/"
-            className={`inline-flex items-baseline gap-0.5 whitespace-nowrap font-display text-title-md md:text-headline-md tracking-tight text-light-on-surface dark:text-dark-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary rounded-full transition-[max-width,padding,opacity,transform] ease-[cubic-bezier(0.32,0.72,0,1)] ${
+            className={`inline-flex items-center whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary rounded-full transition-[max-width,padding,opacity,transform] ease-[cubic-bezier(0.32,0.72,0,1)] ${
               isMobileCompact
                 ? 'max-w-0 px-0 opacity-0 -translate-x-2 scale-90 duration-200 delay-0 overflow-hidden pointer-events-none md:max-w-none md:px-1 md:opacity-100 md:translate-x-0 md:scale-100 md:overflow-visible md:pointer-events-auto'
-                : 'max-w-[140px] px-1 opacity-100 translate-x-0 scale-100 duration-400 delay-150 md:max-w-none md:delay-0'
+                : 'max-w-[180px] px-1 opacity-100 translate-x-0 scale-100 duration-400 delay-150 md:max-w-none md:delay-0'
             }`}
             aria-label="Beranda TJBC"
             onClick={closeDrawer}
           >
-            <span>TJBC</span>
-            <span className="text-light-primary dark:text-dark-accent-blue">.</span>
+            <TjbcLogo priority className="h-7 md:h-8 w-auto" />
           </Link>
 
           <nav aria-label="Navigasi Utama" className="hidden md:flex items-center gap-2 lg:gap-2.5">
@@ -175,9 +175,9 @@ export default function Navbar() {
       >
         <div className="flex flex-col gap-5">
           <div className="flex items-center justify-between pb-3.5 border-b border-light-border/70 dark:border-dark-border/70">
-            <span className="font-display text-title-md text-light-on-surface dark:text-dark-on-surface">
-              TJBC<span className="text-light-primary dark:text-dark-accent-blue">.</span>
-            </span>
+            <Link href="/" onClick={closeDrawer} aria-label="Beranda TJBC" className="inline-flex items-center">
+              <TjbcLogo className="h-7 w-auto" />
+            </Link>
             <button
               type="button"
               onClick={closeDrawer}

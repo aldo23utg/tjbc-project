@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import Link from 'next/link';
+import TjbcLogo from '@/components/ui/TjbcLogo';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import CustomerIdentityFields from '@/components/sections/layanan/shared/CustomerIdentityFields';
@@ -127,11 +128,10 @@ export default function KontrakTamanForm() {
 
           <Link
             href="/"
-            className="inline-flex items-baseline gap-0.5 font-display text-title-md tracking-tight text-light-on-surface dark:text-dark-on-surface"
+            className="inline-flex items-center"
             aria-label="Beranda TJBC"
           >
-            <span>TJBC</span>
-            <span className="text-light-primary dark:text-dark-accent-blue">.</span>
+            <TjbcLogo priority className="h-7 w-auto" />
           </Link>
         </div>
       </header>

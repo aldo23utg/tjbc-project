@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import TjbcLogo from '@/components/ui/TjbcLogo';
 import { DEFAULT_LANDING_CONTENT } from '@/lib/cms/defaults';
 import type { LandingCmsContent } from '@/lib/cms/types';
 
@@ -22,10 +23,10 @@ export default function Footer({
           <div className="lg:col-span-5 flex flex-col gap-4">
             <Link
               href="/"
-              className="font-display text-headline-md text-on-deep-navy inline-flex items-baseline"
+              aria-label="Beranda TJBC"
+              className="inline-flex items-center w-fit"
             >
-              <span>TJBC</span>
-              <span className="text-dark-accent-blue">.</span>
+              <TjbcLogo inverted className="h-10 w-auto" />
             </Link>
             <p className="font-body text-body-md text-deep-navy-muted max-w-md text-pretty">
               PT Tunas Jaya Bersinar Cemerlang adalah perusahaan penyedia jasa kebersihan

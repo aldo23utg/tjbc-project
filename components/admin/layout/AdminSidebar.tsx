@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import TjbcLogo from '@/components/ui/TjbcLogo';
 import { ADMIN_NAV_ITEMS } from '@/lib/admin/navigation';
 import type { AdminNavItem, AdminUser } from '@/lib/admin/types';
 
@@ -309,17 +310,10 @@ export default function AdminSidebar({ isOpen, onClose, user }: AdminSidebarProp
       >
         {/* Brand Header */}
         <div className="shrink-0 px-5 pt-6 pb-3 flex items-center justify-between gap-2">
-          <Link href="/admin" onClick={onClose} className="flex items-center gap-3.5 min-w-0">
-            <span className="w-11 h-11 rounded-full bg-[#0F1420] dark:bg-dark-surface dark:border dark:border-dark-border text-white flex items-center justify-center shrink-0 font-display font-bold text-[18px] leading-none">
-              T
-            </span>
-            <span className="flex flex-col gap-0.5 min-w-0">
-              <span className="font-display font-bold text-[19px] leading-tight tracking-tight text-[#0F1420] dark:text-dark-on-surface">
-                TJBC.
-              </span>
-              <span className="font-mono text-[10.5px] font-medium leading-tight uppercase tracking-[0.14em] text-[#2563EB] dark:text-dark-accent-blue truncate">
-                PORTAL INTERNAL
-              </span>
+          <Link href="/admin" onClick={onClose} className="flex flex-col gap-1.5 min-w-0">
+            <TjbcLogo priority className="h-8 w-auto object-left" />
+            <span className="font-mono text-[10.5px] font-medium leading-tight uppercase tracking-[0.14em] text-[#2563EB] dark:text-dark-accent-blue truncate">
+              PORTAL INTERNAL
             </span>
           </Link>
 

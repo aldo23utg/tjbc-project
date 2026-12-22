@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import TjbcLogo from '@/components/ui/TjbcLogo';
 
 export default function LoginForm() {
   const router = useRouter();
@@ -48,6 +49,9 @@ export default function LoginForm() {
   return (
     <div className="w-full max-w-sm rounded-sm border border-light-border dark:border-dark-border bg-light-surface-card dark:bg-dark-surface-card p-6 sm:p-8">
       <div className="mb-6">
+        <div className="mb-4">
+          <TjbcLogo priority className="h-9 w-auto" />
+        </div>
         <h1 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
           Login Admin
         </h1>
