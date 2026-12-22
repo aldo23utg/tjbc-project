@@ -6,6 +6,8 @@ import KarirSection from '@/components/sections/landing-page/KarirSection';
 import ContactSection from '@/components/sections/landing-page/ContactSection';
 import { WhatsAppIcon } from '@/components/ui/icons';
 
+export const dynamic = 'force-static';
+
 export default function LandingPage() {
   return (
     <main className="flex-1">

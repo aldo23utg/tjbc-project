@@ -10,6 +10,9 @@ import KontrakObForm from '@/components/sections/layanan/kontrak-ob/KontrakObFor
 import KontrakSatpamForm from '@/components/sections/layanan/kontrak-satpam/KontrakSatpamForm';
 import KontrakSupirForm from '@/components/sections/layanan/kontrak-supir/KontrakSupirForm';
 
+export const dynamic = 'force-static';
+export const dynamicParams = false;
+
 const routeMetadata: Record<string, Metadata> = {
   karir: {
     title: 'Karir — PT Tunas Jaya Bersinar Cemerlang (TJBC)',
@@ -76,12 +79,10 @@ export async function generateMetadata({
 
 interface DynamicPageProps {
   params: Promise<{ slug: string[] }>;
-  searchParams: Promise<{ posisi?: string | string[] }>;
 }
 
 export default async function DynamicSectionPage({
   params,
-  searchParams,
 }: DynamicPageProps) {
   const { slug } = await params;
   const key = slug.join('/');
@@ -93,12 +94,8 @@ export default async function DynamicSectionPage({
           <Karir />
         </main>
       );
-    case 'karir/lamar': {
-      const sp = await searchParams;
-      const posisiParam = Array.isArray(sp.posisi) ? sp.posisi[0] : sp.posisi;
-      const initialRole = posisiParam || 'Petugas Kebersihan Profesional (OPS-01)';
-      return <LamarPosisi initialRole={initialRole} />;
-    }
+    case 'karir/lamar':
+      return <LamarPosisi />;
     case 'layanan':
       return (
         <main className="flex-1 flex flex-col">

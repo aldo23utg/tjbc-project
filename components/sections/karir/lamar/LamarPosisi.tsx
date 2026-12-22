@@ -1,15 +1,38 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { Suspense, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 
-interface LamarPosisiProps {
-  initialRole: string;
+const DEFAULT_ROLE = 'Petugas Kebersihan Profesional (OPS-01)';
+
+const ROLE_INPUT_CLASS =
+  'w-full px-3.5 py-2.5 rounded-sm border border-light-border dark:border-dark-border bg-light-surface-secondary dark:bg-dark-surface-secondary text-light-on-surface dark:text-dark-on-surface font-body text-body-md focus:outline-none focus:border-light-primary dark:focus:border-dark-primary';
+
+function ApplicantRoleInput({ fallbackRole }: { fallbackRole: string }) {
+  const searchParams = useSearchParams();
+  const posisi = searchParams.get('posisi')?.trim();
+  const resolvedRole = posisi || fallbackRole;
+
+  return (
+    <input
+      id="applicant-role"
+      name="posisi"
+      type="text"
+      readOnly
+      value={resolvedRole}
+      className={ROLE_INPUT_CLASS}
+    />
+  );
 }
 
-export default function LamarPosisi({ initialRole }: LamarPosisiProps) {
+interface LamarPosisiProps {
+  initialRole?: string;
+}
+
+export default function LamarPosisi({ initialRole = DEFAULT_ROLE }: LamarPosisiProps) {
   const container = useRef<HTMLDivElement>(null);
   const [cvFileName, setCvFileName] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -130,13 +153,20 @@ export default function LamarPosisi({ initialRole }: LamarPosisiProps) {
                     >
                       Posisi yang dilamar
                     </label>
-                    <input
-                      id="applicant-role"
-                      type="text"
-                      readOnly
-                      value={initialRole}
-                      className="w-full px-3.5 py-2.5 rounded-sm border border-light-border dark:border-dark-border bg-light-surface-secondary dark:bg-dark-surface-secondary text-light-on-surface dark:text-dark-on-surface font-body text-body-md focus:outline-none focus:border-light-primary dark:focus:border-dark-primary"
-                    />
+                    <Suspense
+                      fallback={
+                        <input
+                          id="applicant-role"
+                          name="posisi"
+                          type="text"
+                          readOnly
+                          value={initialRole}
+                          className={ROLE_INPUT_CLASS}
+                        />
+                      }
+                    >
+                      <ApplicantRoleInput fallbackRole={initialRole} />
+                    </Suspense>
                   </div>
 
                   <div className="flex flex-col gap-1.5">
