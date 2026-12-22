@@ -4,6 +4,8 @@ import { useRef, useState } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { DEFAULT_LANDING_CONTENT } from '@/lib/cms/defaults';
+import type { LandingCmsContent } from '@/lib/cms/types';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -64,7 +66,18 @@ function ContactCopyRow({ label, value, monoValue = false }: ContactRowProps) {
   );
 }
 
-export default function ContactSection() {
+function formatHourRange(buka: string, tutup: string): string {
+  if (!buka || !tutup) return 'TUTUP';
+  return `${buka} — ${tutup} WIB`;
+}
+
+interface ContactSectionProps {
+  data?: LandingCmsContent['kontak'];
+}
+
+export default function ContactSection({
+  data = DEFAULT_LANDING_CONTENT.kontak,
+}: ContactSectionProps) {
   const container = useRef<HTMLElement>(null);
 
   useGSAP(
@@ -89,6 +102,10 @@ export default function ContactSection() {
     { scope: container }
   );
 
+  const jam = data.jamOperasional;
+  const mapQuery = encodeURIComponent(data.lokasi);
+  const mingguFormatted = formatHourRange(jam.mingguBuka, jam.mingguTutup);
+
   return (
     <section
       ref={container}
@@ -112,17 +129,16 @@ export default function ContactSection() {
                 KANTOR PUSAT
               </span>
               <p className="font-body text-body-lg text-light-on-surface dark:text-dark-on-surface">
-                Jl. TB Simatupang Kav. 18, Gedung Graha Cemerlang Lt. 4, Cilandak, Jakarta Selatan
-                12430
+                {data.lokasi}
               </p>
             </div>
 
             <div className="border-t border-light-border dark:border-dark-border divide-y divide-light-border dark:divide-dark-border">
-              <ContactCopyRow label="EMAIL KORPORAT" value="info@tjbc.co.id" />
-              <ContactCopyRow label="TELEPON KANTOR" value="(021) 7883-4510" monoValue />
+              <ContactCopyRow label="EMAIL KORPORAT" value={data.email} />
+              <ContactCopyRow label="TELEPON KANTOR" value={data.telepon} monoValue />
               <ContactCopyRow
                 label="LAYANAN KOMERSIAL & WHATSAPP"
-                value="+62 812-9400-7820"
+                value={data.whatsapp}
                 monoValue
               />
             </div>
@@ -137,7 +153,7 @@ export default function ContactSection() {
                     Senin — Jumat
                   </span>
                   <span className="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface tabular-nums">
-                    08:00 — 17:00 WIB
+                    {formatHourRange(jam.weekdaysBuka, jam.weekdaysTutup)}
                   </span>
                 </div>
                 <div className="py-3 flex items-center justify-between gap-4">
@@ -145,7 +161,7 @@ export default function ContactSection() {
                     Sabtu (Tim Operasional)
                   </span>
                   <span className="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface tabular-nums">
-                    08:00 — 13:00 WIB
+                    {formatHourRange(jam.sabtuBuka, jam.sabtuTutup)}
                   </span>
                 </div>
                 <div className="py-3 flex items-center justify-between gap-4">
@@ -153,7 +169,7 @@ export default function ContactSection() {
                     Minggu &amp; Hari Libur
                   </span>
                   <span className="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                    TUTUP
+                    {mingguFormatted}
                   </span>
                 </div>
               </div>
@@ -164,8 +180,8 @@ export default function ContactSection() {
             <div className="border border-light-border dark:border-dark-border rounded-sm bg-light-surface-card dark:bg-dark-surface-card p-2">
               <div className="overflow-hidden rounded-sm aspect-[4/3] lg:aspect-[5/4] bg-light-surface-secondary dark:bg-dark-surface-secondary">
                 <iframe
-                  title="Lokasi Kantor Pusat PT Tunas Jaya Bersinar Cemerlang di Jakarta Selatan"
-                  src="https://www.google.com/maps?q=Jl.+TB+Simatupang,+Cilandak,+Jakarta+Selatan&output=embed"
+                  title="Lokasi Kantor Pusat PT Tunas Jaya Bersinar Cemerlang"
+                  src={`https://www.google.com/maps?q=${mapQuery}&output=embed`}
                   className="w-full h-full border-0 grayscale contrast-95 hover:grayscale-0 transition-all duration-surface-enter"
                   loading="lazy"
                   referrerPolicy="no-referrer-when-downgrade"
@@ -173,10 +189,10 @@ export default function ContactSection() {
               </div>
               <div className="px-3 py-2.5 flex items-center justify-between border-t border-light-border dark:border-dark-border mt-2">
                 <span className="font-mono text-mono-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                  KOORDINAT / CILANDAK, JAKARTA SELATAN
+                  LOKASI KANTOR PUSAT
                 </span>
                 <a
-                  href="https://maps.google.com/?q=Jl.+TB+Simatupang,+Cilandak,+Jakarta+Selatan"
+                  href={`https://maps.google.com/?q=${mapQuery}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="font-mono text-mono-sm uppercase text-light-primary dark:text-dark-accent-blue hover:underline"

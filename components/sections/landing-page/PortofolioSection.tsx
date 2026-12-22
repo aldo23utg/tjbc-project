@@ -4,56 +4,35 @@ import { useRef, useState } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { DEFAULT_LANDING_CONTENT } from '@/lib/cms/defaults';
+import type { LandingCmsContent } from '@/lib/cms/types';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const testimonials = [
-  {
-    id: 1,
-    quote:
-      'Kedisiplinan tim kebersihan TJBC terasa sejak bulan pertama. Audit area lobi dan ruang rapat kami selalu melampaui standar SLA tanpa perlu pengawasan berlebih dari tim internal.',
-    author: 'Hendra Wijaya',
-    role: 'Head of General Affairs',
-    company: 'PT GRAHA SENTOSA PROPERTI',
-  },
-  {
-    id: 2,
-    quote:
-      'Area taman dan lanskap kawasan perkantoran kami jauh lebih terawat dan konsisten sepanjang musim. Penjadwalan pemangkasan dan pemupukannya sangat rapi.',
-    author: 'Ratna Kusuma',
-    role: 'Building Manager',
-    company: 'MENARA MANDALA SUDIRMAN',
-  },
-  {
-    id: 3,
-    quote:
-      'Untuk pengadaan tenaga pengemudi eksekutif dan petugas keamanan, TJBC memberikan transparansi penuh atas kelengkapan legalitas serta pergantian personel yang cepat.',
-    author: 'Bambang Sutrisno',
-    role: 'VP Corporate Services',
-    company: 'BANK NUSANTARA KARYA',
-  },
-  {
-    id: 4,
-    quote:
-      'Komunikasi dengan tim supervisor TJBC sangat lugas. Setiap permintaan deep cleaning akhir pekan selalu dieksekusi tepat waktu dengan dokumentasi laporan yang jelas.',
-    author: 'Dewi Anggraini',
-    role: 'Procurement Lead',
-    company: 'RS MEDIKA HARAPAN',
-  },
-];
-
 function getInitials(author: string) {
   return author
-    .split(' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
     .map((part) => part[0])
     .join('')
     .slice(0, 2)
     .toUpperCase();
 }
 
-export default function PortofolioSection() {
+interface PortofolioSectionProps {
+  data?: LandingCmsContent['portofolio'];
+}
+
+export default function PortofolioSection({
+  data = DEFAULT_LANDING_CONTENT.portofolio,
+}: PortofolioSectionProps) {
   const container = useRef<HTMLElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
+
+  const reviews =
+    data.reviews.length > 0 ? data.reviews : DEFAULT_LANDING_CONTENT.portofolio.reviews;
+  const safeActiveIndex = activeIndex % reviews.length;
 
   useGSAP(
     () => {
@@ -78,16 +57,18 @@ export default function PortofolioSection() {
   );
 
   const handlePrev = () => {
-    setActiveIndex((prev) => (prev - 1 + testimonials.length) % testimonials.length);
+    setActiveIndex((prev) => (prev - 1 + reviews.length) % reviews.length);
   };
 
   const handleNext = () => {
-    setActiveIndex((prev) => (prev + 1) % testimonials.length);
+    setActiveIndex((prev) => (prev + 1) % reviews.length);
   };
 
-  const visibleTestimonials = [0, 1, 2].map(
-    (offset) => testimonials[(activeIndex + offset) % testimonials.length]
-  );
+  const visibleCount = Math.min(3, reviews.length);
+  const visibleTestimonials = Array.from({ length: visibleCount }, (_, offset) => ({
+    item: reviews[(safeActiveIndex + offset) % reviews.length],
+    displayNumber: ((safeActiveIndex + offset) % reviews.length) + 1,
+  }));
 
   return (
     <section
@@ -104,9 +85,9 @@ export default function PortofolioSection() {
           </div>
 
           <div className="mt-8 sm:mt-10 grid grid-cols-1 lg:grid-cols-3 gap-7 xl:gap-8 items-stretch anim-port">
-            {visibleTestimonials.map((item, idx) => (
+            {visibleTestimonials.map(({ item, displayNumber }, idx) => (
               <div
-                key={item.id}
+                key={`${item.id}-${idx}`}
                 className={`${idx > 0 ? 'hidden lg:flex' : 'flex'} max-w-2xl lg:max-w-none w-full mx-auto flex-col items-center`}
               >
                 <div className="relative w-full pt-5 flex-1 flex flex-col">
@@ -115,11 +96,11 @@ export default function PortofolioSection() {
                       className="absolute -top-5 left-1/2 -translate-x-1/2 inline-flex items-center justify-center w-10 h-10 rounded-full bg-gradient-to-br from-light-primary to-[#1E6FD9] text-white font-mono text-mono-md font-semibold shadow-[0_6px_16px_rgba(11,79,158,0.28)]"
                       aria-hidden="true"
                     >
-                      {item.id}
+                      {displayNumber}
                     </div>
 
                     <blockquote className="font-body text-[15px] leading-[1.7] text-light-on-surface-muted text-pretty">
-                      &ldquo;{item.quote}&rdquo;
+                      &ldquo;{item.review}&rdquo;
                     </blockquote>
                   </div>
 
@@ -130,7 +111,7 @@ export default function PortofolioSection() {
                         aria-hidden="true"
                       >
                         <span className="font-display text-xl sm:text-2xl font-bold tracking-tight text-light-primary">
-                          {getInitials(item.author)}
+                          {getInitials(item.nama)}
                         </span>
                       </div>
                     </div>
@@ -139,13 +120,13 @@ export default function PortofolioSection() {
 
                 <div className="mt-4 text-center flex flex-col items-center gap-1">
                   <span className="font-display text-[20px] sm:text-headline-md font-bold text-light-on-surface dark:text-dark-on-surface">
-                    {item.author}
+                    {item.nama}
                   </span>
                   <span className="font-label text-[13px] sm:text-label-lg font-semibold text-light-primary dark:text-dark-accent-blue">
-                    {item.role}
+                    {item.pekerjaan}
                   </span>
                   <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                    {item.company}
+                    {item.instansi.toUpperCase()}
                   </span>
                 </div>
               </div>
@@ -154,8 +135,8 @@ export default function PortofolioSection() {
 
           <div className="mt-8 sm:mt-10 flex items-center justify-end gap-4 anim-port">
             <span className="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">
-              {String(activeIndex + 1).padStart(2, '0')} /{' '}
-              {String(testimonials.length).padStart(2, '0')}
+              {String(safeActiveIndex + 1).padStart(2, '0')} /{' '}
+              {String(reviews.length).padStart(2, '0')}
             </span>
             <div className="flex items-center gap-2">
               <button

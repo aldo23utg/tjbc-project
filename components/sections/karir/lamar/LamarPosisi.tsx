@@ -7,6 +7,7 @@ import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 
 const DEFAULT_ROLE = 'Petugas Kebersihan Profesional (OPS-01)';
+const MAX_CV_BYTES = 4.5 * 1024 * 1024;
 
 const ROLE_INPUT_CLASS =
   'w-full px-3.5 py-2.5 rounded-sm border border-light-border dark:border-dark-border bg-light-surface-secondary dark:bg-dark-surface-secondary text-light-on-surface dark:text-dark-on-surface font-body text-body-md focus:outline-none focus:border-light-primary dark:focus:border-dark-primary';
@@ -34,9 +35,11 @@ interface LamarPosisiProps {
 
 export default function LamarPosisi({ initialRole = DEFAULT_ROLE }: LamarPosisiProps) {
   const container = useRef<HTMLDivElement>(null);
-  const [cvFileName, setCvFileName] = useState<string | null>(null);
+  const [cvFile, setCvFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submittedCode, setSubmittedCode] = useState<string | null>(null);
 
   useGSAP(
     () => {
@@ -54,28 +57,91 @@ export default function LamarPosisi({ initialRole = DEFAULT_ROLE }: LamarPosisiP
     { scope: container }
   );
 
+  const validateAndSetPdf = (file: File | undefined | null) => {
+    setSubmitError(null);
+    if (!file) {
+      setCvFile(null);
+      return;
+    }
+
+    const isPdf =
+      file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+    if (!isPdf) {
+      setCvFile(null);
+      setSubmitError('Dokumen CV wajib menggunakan format file PDF (.pdf).');
+      return;
+    }
+
+    if (file.size > MAX_CV_BYTES) {
+      setCvFile(null);
+      setSubmitError('Ukuran file CV PDF maksimal 4.5 MB.');
+      return;
+    }
+
+    setCvFile(file);
+  };
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    setCvFileName(file ? file.name : null);
+    validateAndSetPdf(e.target.files?.[0]);
   };
 
   const handleDrop = (e: React.DragEvent<HTMLLabelElement>) => {
     e.preventDefault();
     setIsDragging(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file) {
-      setCvFileName(file.name);
-    }
+    validateAndSetPdf(e.dataTransfer.files?.[0]);
   };
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setSubmitted(true);
+    setSubmitError(null);
+
+    if (!cvFile) {
+      setSubmitError('Silakan lampirkan file CV Anda dalam format PDF terlebih dahulu.');
+      return;
+    }
+
+    const formEl = e.currentTarget;
+    const rawForm = new FormData(formEl);
+
+    const payload = new FormData();
+    payload.append('posisi', String(rawForm.get('posisi') || initialRole));
+    payload.append('nama', String(rawForm.get('nama') || ''));
+    payload.append('whatsapp', String(rawForm.get('whatsapp') || ''));
+    payload.append('email', String(rawForm.get('email') || ''));
+    payload.append('tanggalLahir', String(rawForm.get('tanggalLahir') || ''));
+    payload.append('domisili', String(rawForm.get('domisili') || ''));
+    payload.append('cvFile', cvFile);
+
+    setIsSubmitting(true);
+    try {
+      const response = await fetch('/api/public/karir', {
+        method: 'POST',
+        body: payload,
+      });
+
+      const data = (await response.json()) as {
+        referenceCode?: string;
+        error?: string;
+      };
+
+      if (!response.ok) {
+        setSubmitError(
+          data.error || 'Gagal mengirim lamaran kerja ke email TJBC. Silakan coba lagi.'
+        );
+        return;
+      }
+
+      setSubmittedCode(data.referenceCode || 'APL-TJBC');
+    } catch {
+      setSubmitError('Tidak dapat terhubung ke server. Periksa koneksi internet Anda.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
     <div ref={container} className="min-h-screen flex flex-col">
-      {/* CONTEXTUAL TOP BAR (No Footer, Focused Task Flow) */}
+      {/* CONTEXTUAL TOP BAR */}
       <header className="sticky top-0 z-40 w-full bg-light-surface dark:bg-dark-surface border-b border-light-border dark:border-dark-border">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <Link
@@ -110,7 +176,7 @@ export default function LamarPosisi({ initialRole = DEFAULT_ROLE }: LamarPosisiP
         </div>
       </header>
 
-      {/* MAIN FORM CONTENT (No Footer) */}
+      {/* MAIN FORM CONTENT */}
       <main className="flex-1 py-8 sm:py-12">
         <div className="max-w-3xl mx-auto px-4 sm:px-6">
           <div className="anim-lamar rounded-sm border border-light-border dark:border-dark-border bg-light-surface-card dark:bg-dark-surface-card p-6 sm:p-8 flex flex-col gap-6">
@@ -137,13 +203,13 @@ export default function LamarPosisi({ initialRole = DEFAULT_ROLE }: LamarPosisiP
                   Informasi Posisi &amp; Data Diri
                 </h1>
                 <p className="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                  Lengkapi data diri dan unggah CV untuk melamar posisi yang dipilih.
+                  Lengkapi data diri dan unggah file CV berformat PDF untuk melamar posisi yang
+                  dipilih.
                 </p>
               </div>
             </div>
 
-            {!submitted ? (
-              /* Form Body */
+            {!submittedCode ? (
               <form onSubmit={handleSubmit} className="flex flex-col gap-5">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="flex flex-col gap-1.5">
@@ -178,6 +244,7 @@ export default function LamarPosisi({ initialRole = DEFAULT_ROLE }: LamarPosisiP
                     </label>
                     <input
                       id="applicant-name"
+                      name="nama"
                       type="text"
                       required
                       placeholder="Masukkan nama lengkap"
@@ -194,6 +261,7 @@ export default function LamarPosisi({ initialRole = DEFAULT_ROLE }: LamarPosisiP
                     </label>
                     <input
                       id="applicant-phone"
+                      name="whatsapp"
                       type="tel"
                       required
                       placeholder="Contoh: 081234567890"
@@ -210,6 +278,7 @@ export default function LamarPosisi({ initialRole = DEFAULT_ROLE }: LamarPosisiP
                     </label>
                     <input
                       id="applicant-email"
+                      name="email"
                       type="email"
                       required
                       placeholder="nama@email.com"
@@ -226,6 +295,7 @@ export default function LamarPosisi({ initialRole = DEFAULT_ROLE }: LamarPosisiP
                     </label>
                     <input
                       id="applicant-dob"
+                      name="tanggalLahir"
                       type="text"
                       required
                       placeholder="Contoh: 14 Mei 1998 (28 thn)"
@@ -242,6 +312,7 @@ export default function LamarPosisi({ initialRole = DEFAULT_ROLE }: LamarPosisiP
                     </label>
                     <input
                       id="applicant-domicile"
+                      name="domisili"
                       type="text"
                       required
                       placeholder="Contoh: Jakarta Selatan"
@@ -250,14 +321,14 @@ export default function LamarPosisi({ initialRole = DEFAULT_ROLE }: LamarPosisiP
                   </div>
                 </div>
 
-                {/* Upload CV */}
+                {/* Upload CV PDF */}
                 <div className="flex flex-col gap-2 pt-1">
                   <div className="flex flex-col gap-0.5">
                     <span className="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">
-                      Upload CV
+                      Upload CV (PDF)
                     </span>
                     <span className="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                      Seret dan lepas atau pilih dokumen CV terbaru Anda.
+                      Seret dan lepas atau pilih dokumen CV terbaru Anda dalam format PDF.
                     </span>
                   </div>
                   <label
@@ -294,43 +365,61 @@ export default function LamarPosisi({ initialRole = DEFAULT_ROLE }: LamarPosisiP
                       />
                     </svg>
                     <span className="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">
-                      {cvFileName || 'Pilih file atau seret ke sini.'}
+                      {cvFile ? cvFile.name : 'Pilih file CV (.pdf) atau seret ke sini.'}
                     </span>
                     <span className="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                      PDF, DOCX, JPG - MAKS. 10MB
+                      FORMAT PDF SAJA — MAKS. 4.5 MB
                     </span>
                     <span className="mt-1 inline-flex items-center px-3.5 py-1.5 rounded-sm border border-light-border dark:border-dark-border bg-light-surface-card dark:bg-dark-surface-card font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">
-                      Pilih File
+                      Pilih File PDF
                     </span>
                     <input
                       id="applicant-cv"
                       type="file"
-                      accept=".pdf,.doc,.docx,.jpg,.jpeg"
+                      accept=".pdf,application/pdf"
                       onChange={handleFileChange}
                       className="sr-only"
                     />
                   </label>
                 </div>
 
+                {submitError && (
+                  <div
+                    role="alert"
+                    className="p-3.5 rounded-sm border border-red-300 dark:border-red-500/40 bg-red-50 dark:bg-red-950/30 font-body text-body-md text-red-800 dark:text-red-200"
+                  >
+                    {submitError}
+                  </div>
+                )}
+
                 {/* Single Submit Button */}
                 <div className="pt-4 border-t border-light-border dark:border-dark-border flex justify-end">
                   <button
                     type="submit"
-                    className="w-full sm:w-auto px-7 py-3 rounded-sm bg-deep-navy dark:bg-dark-primary text-on-deep-navy dark:text-dark-on-primary font-label text-label-lg transition-colors duration-state-change hover:bg-brand-blue dark:hover:bg-dark-accent-blue cursor-pointer"
+                    disabled={isSubmitting}
+                    className="w-full sm:w-auto px-7 py-3 rounded-sm bg-deep-navy dark:bg-dark-primary text-on-deep-navy dark:text-dark-on-primary font-label text-label-lg transition-colors duration-state-change hover:bg-brand-blue dark:hover:bg-dark-accent-blue disabled:opacity-50 cursor-pointer"
                   >
-                    <span>Submit</span>
+                    <span>
+                      {isSubmitting ? 'Mengirim Lamaran & CV...' : 'Submit'}
+                    </span>
                   </button>
                 </div>
               </form>
             ) : (
               /* Success State */
               <div className="py-6 flex flex-col gap-4">
-                <span className="inline-flex w-fit px-2.5 py-1 rounded-sm bg-success text-on-success font-mono text-mono-sm uppercase">
-                  LAMARAN DITERIMA
-                </span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex w-fit px-2.5 py-1 rounded-sm bg-success text-on-success font-mono text-mono-sm uppercase">
+                    LAMARAN &amp; CV PDF TERKIRIM
+                  </span>
+                  <span className="font-mono text-mono-sm text-light-primary dark:text-dark-accent-blue">
+                    {submittedCode}
+                  </span>
+                </div>
                 <p className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
-                  Terima kasih. Tim Rekrutmen PT Tunas Jaya Bersinar Cemerlang akan meninjau data
-                  Anda dan menghubungi melalui WhatsApp dalam 2 hari kerja.
+                  Terima kasih. Biodata beserta dokumen CV PDF Anda telah terkirim ke email Tim
+                  Rekrutmen PT Tunas Jaya Bersinar Cemerlang dan akan kami tindak lanjuti dalam 2
+                  hari kerja.
                 </p>
                 <div className="pt-2">
                   <Link

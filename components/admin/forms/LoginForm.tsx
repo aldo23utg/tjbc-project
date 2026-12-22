@@ -34,7 +34,7 @@ export default function LoginForm() {
       const target =
         nextPath && nextPath.startsWith('/admin') && nextPath !== '/admin/login'
           ? nextPath
-          : '/admin';
+          : '/admin/konten';
 
       router.replace(target);
       router.refresh();

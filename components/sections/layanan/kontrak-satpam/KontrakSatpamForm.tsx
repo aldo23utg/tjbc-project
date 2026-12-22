@@ -4,9 +4,18 @@ import { useRef, useState } from 'react';
 import Link from 'next/link';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
+import CustomerIdentityFields from '@/components/sections/layanan/shared/CustomerIdentityFields';
+import PlanningSummaryView from '@/components/sections/layanan/shared/PlanningSummaryView';
+import {
+  EMPTY_CUSTOMER_IDENTITY,
+  submitServicePlanning,
+  type CustomerIdentity,
+  type SubmittedPlanningResult,
+} from '@/lib/layanan/planning-pdf';
 
 export default function KontrakSatpamForm() {
   const container = useRef<HTMLDivElement>(null);
+  const [customer, setCustomer] = useState<CustomerIdentity>(EMPTY_CUSTOMER_IDENTITY);
   const [duration, setDuration] = useState('6');
   const [property, setProperty] = useState('Gedung Perkantoran');
   const [posts, setPosts] = useState('1');
@@ -14,7 +23,11 @@ export default function KontrakSatpamForm() {
   const [shift, setShift] = useState('3 Shift (8 Jam / 24 Jam)');
   const [cert, setCert] = useState('Gada Pratama + KTA Aktif');
   const [location, setLocation] = useState('');
-  const [submittedSummary, setSubmittedSummary] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submittedResult, setSubmittedResult] = useState<SubmittedPlanningResult | null>(
+    null
+  );
 
   useGSAP(
     () => {
@@ -32,11 +45,45 @@ export default function KontrakSatpamForm() {
     { scope: container }
   );
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setSubmittedSummary(
-      `Pengajuan kontrak ${personnel} personel Satpam (${posts} pos jaga) selama ${duration} bulan telah kami terima. Tim TJBC akan segera menghubungi Anda.`
-    );
+    setSubmitError(null);
+    setIsSubmitting(true);
+
+    try {
+      const effectiveCustomer: CustomerIdentity = {
+        ...customer,
+        address: location.trim(),
+      };
+      const summaryText = `Pengajuan Kontrak ${personnel} personel Satpam (${posts} pos jaga, ${shift}) selama ${duration} bulan untuk objek ${property}.`;
+
+      const result = await submitServicePlanning({
+        serviceCodePrefix: 'SEC',
+        serviceCategory: '06 / KEAMANAN',
+        serviceTitle: 'Kontrak Satpam (Security)',
+        summaryText,
+        customer: effectiveCustomer,
+        details: [
+          { label: 'Durasi Kontrak', value: `${duration} Bulan` },
+          { label: 'Jenis Objek Pengamanan', value: property },
+          { label: 'Jumlah Pos Jaga', value: `${posts} Pos` },
+          { label: 'Jumlah Personel', value: `${personnel} Personel` },
+          { label: 'Pola Shift Penjagaan', value: shift },
+          { label: 'Kualifikasi Sertifikasi', value: cert },
+          { label: 'Lokasi Penempatan & Catatan', value: location },
+        ],
+      });
+
+      setSubmittedResult(result);
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error
+          ? err.message
+          : 'Terjadi kesalahan saat memproses pengajuan kontrak Satpam.'
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -112,8 +159,14 @@ export default function KontrakSatpamForm() {
               </div>
             </div>
 
-            {!submittedSummary ? (
+            {!submittedResult ? (
               <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+                <CustomerIdentityFields
+                  value={customer}
+                  onChange={setCustomer}
+                  hideAddress
+                />
+
                 {/* Durasi Bekerja */}
                 <div className="flex flex-col gap-1.5">
                   <label
@@ -262,34 +315,33 @@ export default function KontrakSatpamForm() {
                   />
                 </div>
 
+                {submitError && (
+                  <div
+                    role="alert"
+                    className="p-3.5 rounded-sm border border-red-300 dark:border-red-500/40 bg-red-50 dark:bg-red-950/30 font-body text-body-md text-red-800 dark:text-red-200"
+                  >
+                    {submitError}
+                  </div>
+                )}
+
                 {/* Single Submit Button */}
                 <div className="pt-4 border-t border-light-border dark:border-dark-border flex justify-end">
                   <button
                     type="submit"
-                    className="w-full sm:w-auto px-7 py-3 rounded-sm bg-deep-navy dark:bg-dark-primary text-on-deep-navy dark:text-dark-on-primary font-label text-label-lg transition-colors duration-state-change hover:bg-brand-blue dark:hover:bg-dark-accent-blue cursor-pointer"
+                    disabled={isSubmitting}
+                    className="w-full sm:w-auto px-7 py-3 rounded-sm bg-deep-navy dark:bg-dark-primary text-on-deep-navy dark:text-dark-on-primary font-label text-label-lg transition-colors duration-state-change hover:bg-brand-blue dark:hover:bg-dark-accent-blue disabled:opacity-50 cursor-pointer"
                   >
-                    <span>Ajukan Kontrak</span>
+                    <span>
+                      {isSubmitting ? 'Membuat PDF & Mengirim Email...' : 'Ajukan Kontrak'}
+                    </span>
                   </button>
                 </div>
               </form>
             ) : (
-              /* Success State */
-              <div className="py-6 flex flex-col gap-4">
-                <span className="inline-flex w-fit px-2.5 py-1 rounded-sm bg-success text-on-success font-mono text-mono-sm uppercase">
-                  PENGAJUAN KONTRAK DITERIMA
-                </span>
-                <p className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
-                  {submittedSummary}
-                </p>
-                <div className="pt-2">
-                  <Link
-                    href="/layanan"
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-sm border border-light-border dark:border-dark-border font-label text-label-lg text-light-on-surface dark:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-state-change"
-                  >
-                    <span>Kembali ke Menu Layanan</span>
-                  </Link>
-                </div>
-              </div>
+              <PlanningSummaryView
+                result={submittedResult}
+                onReset={() => setSubmittedResult(null)}
+              />
             )}
           </div>
         </div>

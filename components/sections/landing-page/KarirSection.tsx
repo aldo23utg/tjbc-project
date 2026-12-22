@@ -8,9 +8,15 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const openPositions = ['Office Boy/Girl', 'Supir', 'Satpam'] as const;
+const DEFAULT_OPEN_POSITIONS = ['Office Boy/Girl', 'Supir', 'Satpam'];
 
-export default function KarirSection() {
+interface KarirSectionProps {
+  positions?: string[];
+}
+
+export default function KarirSection({ positions }: KarirSectionProps) {
+  const openPositions =
+    positions && positions.length > 0 ? positions : DEFAULT_OPEN_POSITIONS;
   const container = useRef<HTMLElement>(null);
 
   useGSAP(

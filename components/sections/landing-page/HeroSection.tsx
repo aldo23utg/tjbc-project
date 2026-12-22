@@ -4,8 +4,16 @@ import { useRef } from 'react';
 import Link from 'next/link';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
+import { DEFAULT_LANDING_CONTENT } from '@/lib/cms/defaults';
+import type { LandingCmsContent } from '@/lib/cms/types';
 
-export default function HeroSection() {
+interface HeroSectionProps {
+  data?: LandingCmsContent['hero'];
+}
+
+export default function HeroSection({
+  data = DEFAULT_LANDING_CONTENT.hero,
+}: HeroSectionProps) {
   const container = useRef<HTMLElement>(null);
 
   useGSAP(
@@ -40,17 +48,16 @@ export default function HeroSection() {
                   aria-hidden="true"
                 />
                 <span className="font-label text-[11px] sm:text-label-md font-semibold uppercase tracking-[0.08em] text-light-primary dark:text-dark-accent-blue">
-                  Surabaya
+                  {data.lokasi}
                 </span>
               </div>
 
               <h1 className="anim-hero mt-5 font-display text-[32px] leading-[1.15] tracking-[-0.025em] sm:text-[40px] lg:text-display-lg font-bold text-light-on-surface dark:text-dark-on-surface">
-                Standar Baru Pengelolaan Fasilitas &amp; Tenaga Alih Daya.
+                {data.header}
               </h1>
 
               <p className="anim-hero mt-4 font-body text-[15px] leading-[1.6] sm:text-body-lg text-light-on-surface-muted dark:text-dark-on-surface-muted max-w-xl text-pretty">
-                Mitra korporasi dan residensial untuk General Cleaning, perawatan taman, serta
-                Office Boy/Girl, Satpam Gada Pratama, dan Supir Perusahaan.
+                {data.caption}
               </p>
 
               <div className="anim-hero mt-6 sm:mt-8 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
@@ -74,7 +81,7 @@ export default function HeroSection() {
               <div className="relative overflow-hidden rounded-[20px] sm:rounded-[24px] aspect-[4/3] bg-light-surface-secondary dark:bg-dark-surface-secondary ring-1 ring-slate-900/[0.06] dark:ring-white/[0.08]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src="https://lh3.googleusercontent.com/aida/ALJJyrCO5bSaBouNWh0S-XhTY_z_8ohmsfp1xwhyOWxS3oxPCKpoQH4aIdXAhcc7gNYYCKU-mcoseKRGGdTKcTrDjoh5TSGjBeikpAOJFGoJI8SLAhF5D_PmXxrbaJ3o_xCsccxhZb1NQIGDiT8yYB8qlRdy7DcbbJ5538qptnNlafjMozRxOmuVggnn0hquJXXgWXkS4DXX_zAOnqBlKg7voI1FV7rE5NvAYsjdA_JcseXoMsKIvZDbbho"
+                  src={data.imageUrl}
                   alt="Tim operasional profesional PT Tunas Jaya Bersinar Cemerlang di lobi gedung korporat"
                   className="w-full h-full object-cover object-center"
                   fetchPriority="high"

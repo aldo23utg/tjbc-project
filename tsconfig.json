@@ -32,13 +32,8 @@
   ],
   "exclude": [
     "node_modules",
-    "_proxy.ts",
-    "app/_admin",
-    "app/_auth",
-    "app/api/_admin",
-    "app/api/_auth",
-    "components/admin",
-    "lib/admin",
-    "lib/auth.ts"
+    "app/(admin)/admin/_layanan",
+    "app/(admin)/admin/_karir",
+    "app/api/_admin"
   ]
 }

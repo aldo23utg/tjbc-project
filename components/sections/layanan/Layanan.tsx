@@ -6,110 +6,20 @@ import { WhatsAppIcon } from '@/components/ui/icons';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import {
+  buildCustomWhatsAppUrl,
+  DEFAULT_LAYANAN_CONTENT,
+  normalizeWhatsAppDigits,
+} from '@/lib/cms/defaults';
+import type { LayananCmsContent } from '@/lib/cms/types';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const WHATSAPP_NUMBER = '6281294007820';
-
-function buildWhatsAppUrl(serviceName: string) {
-  const text = `Halo TJBC, saya ingin berkonsultasi mengenai layanan ${serviceName}.`;
-  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
+interface LayananProps {
+  data?: LayananCmsContent;
 }
 
-const servedSectors = [
-  'Perusahaan',
-  'Cafe',
-  'Rumah Sakit',
-  'Bank',
-  'Stasiun',
-  'Terminal',
-  'Bandara',
-  'Hotel / Resort',
-  'Villa / Guesthouse',
-  'Apartemen',
-  'Mall',
-  'Supermarket / Minimarket',
-  'Showroom / Dealer',
-  'Restoran',
-  'Gudang (Warehouse)',
-  'Sekolah',
-  'Kampus',
-  'Lembaga Kursus / Bimbel',
-  'Puskesmas',
-  'Apotek',
-  'Gym',
-  'Bioskop',
-  'Salon / Spa / Klinik Kecantikan',
-  'Gedung Serbaguna',
-];
-
-interface ServiceOption {
-  code: string;
-  badge: string;
-  title: string;
-  description: string;
-  primaryCtaLabel: 'Atur Jadwal' | 'Ajukan Kontrak';
-  primaryCtaHref: string;
-}
-
-const serviceOptions: ServiceOption[] = [
-  {
-    code: '02 / CAKUPAN KECIL',
-    badge: 'PARSIAL',
-    title: 'General Cleaning Cakupan Lebih Kecil',
-    description:
-      'Pembersihan terfokus berdasarkan lantai gedung tertentu, ruangan spesifik (ruang rapat, ruang direksi, pantry), maupun perawatan furniture tertentu seperti sofa, karpet, dan partisi.',
-    primaryCtaLabel: 'Atur Jadwal',
-    primaryCtaHref: '/layanan/atur-jadwal',
-  },
-  {
-    code: '03 / RESIDENSIAL',
-    badge: 'RUMAH TINGGAL',
-    title: 'General Cleaning untuk Rumah',
-    description:
-      'Pembersihan menyeluruh untuk hunian pribadi dan town house—mulai dari ruang keluarga, kamar tidur, dapur, kamar mandi, hingga area teras dengan bahan pembersih aman bagi keluarga.',
-    primaryCtaLabel: 'Atur Jadwal',
-    primaryCtaHref: '/layanan/atur-jadwal-rumah',
-  },
-  {
-    code: '04 / LANSKAP',
-    badge: 'BERKALA',
-    title: 'Perawatan Taman',
-    description:
-      'Pemeliharaan taman dan ruang terbuka hijau meliputi pemangkasan rumput dan tajuk, pemupukan berkala, pengendalian hama, serta perawatan tanaman indoor dan atrium gedung.',
-    primaryCtaLabel: 'Ajukan Kontrak',
-    primaryCtaHref: '/layanan/kontrak-taman',
-  },
-  {
-    code: '05 / ALIH DAYA',
-    badge: 'KONTRAK',
-    title: 'Kontrak OB',
-    description:
-      'Penyediaan Office Boy / Office Girl terlatih untuk mendukung kebersihan ruang kerja harian, penyiapan ruang rapat, layanan pantry, serta pengurusan operasional kantor dengan sistem kontrak resmi.',
-    primaryCtaLabel: 'Ajukan Kontrak',
-    primaryCtaHref: '/layanan/kontrak-ob',
-  },
-  {
-    code: '06 / KEAMANAN',
-    badge: 'GADA PRATAMA',
-    title: 'Kontrak Satpam',
-    description:
-      'Penyediaan petugas keamanan (Security) bersertifikat Gada Pratama dan KTA aktif untuk pengamanan aset gedung, kontrol akses tamu dan kendaraan, patroli 24 jam, serta pelaporan insiden harian.',
-    primaryCtaLabel: 'Ajukan Kontrak',
-    primaryCtaHref: '/layanan/kontrak-satpam',
-  },
-  {
-    code: '07 / TRANSPORTASI',
-    badge: 'SIM A / B1',
-    title: 'Kontrak Supir',
-    description:
-      'Penyediaan pengemudi eksekutif dan operasional perusahaan yang berpengalaman, berpenampilan rapi, menguasai rute Jabodetabek, serta memiliki rekam jejak berkendara yang aman dan disiplin.',
-    primaryCtaLabel: 'Ajukan Kontrak',
-    primaryCtaHref: '/layanan/kontrak-supir',
-  },
-];
-
-export default function Layanan() {
+export default function Layanan({ data = DEFAULT_LAYANAN_CONTENT }: LayananProps) {
   const container = useRef<HTMLDivElement>(null);
 
   useGSAP(
@@ -143,6 +53,10 @@ export default function Layanan() {
     { scope: container }
   );
 
+  const cleanWa = normalizeWhatsAppDigits(data.whatsappNumber);
+  const buildWaUrl = (serviceName: string) =>
+    buildCustomWhatsAppUrl(data.whatsappNumber, data.whatsappTemplate, serviceName);
+
   return (
     <div ref={container} className="w-full flex-1 bg-light-surface dark:bg-dark-surface">
       {/* 1. HERO LAYANAN */}
@@ -152,17 +66,16 @@ export default function Layanan() {
             <div className="anim-layanan-hero inline-flex items-center gap-3">
               <span className="w-6 h-px bg-light-primary dark:bg-dark-accent-blue" />
               <span className="font-mono text-mono-sm uppercase text-light-primary dark:text-dark-accent-blue">
-                KATALOG LAYANAN TJBC
+                {data.hero.tagline}
               </span>
             </div>
 
             <h1 className="anim-layanan-hero font-display text-display-lg-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance">
-              Tujuh Layanan Terstandar untuk Gedung, Hunian, dan Tenaga Kerja.
+              {data.hero.title}
             </h1>
 
             <p className="anim-layanan-hero font-body text-body-lg text-light-on-surface-muted dark:text-dark-on-surface-muted max-w-prose text-pretty">
-              Pilih cakupan layanan yang sesuai dengan skala properti dan kebutuhan operasional
-              Anda—mulai dari pembersihan gedung menyeluruh hingga kontrak tenaga pendukung resmi.
+              {data.hero.description}
             </p>
           </div>
         </div>
@@ -192,32 +105,30 @@ export default function Layanan() {
             <div className="relative z-10 flex flex-col gap-6">
               <div className="flex items-center justify-between gap-4">
                 <span className="font-mono text-[11px] sm:text-mono-sm uppercase tracking-[0.14em] text-light-on-surface-muted dark:text-deep-navy-muted">
-                  01 / CAKUPAN BESAR
+                  {data.featuredService.code}
                 </span>
                 <span className="inline-flex items-center px-3.5 py-1 rounded-full bg-light-primary dark:bg-dark-primary text-white font-mono text-[11px] sm:text-mono-sm font-semibold uppercase tracking-[0.08em] shadow-[0_4px_14px_rgba(11,79,158,0.25)] dark:shadow-[0_4px_14px_rgba(11,79,158,0.4)]">
-                  GEDUNG PENUH
+                  {data.featuredService.badge}
                 </span>
               </div>
 
               <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-6 border-b border-light-border/90 dark:border-white/[0.12]">
                 <div className="flex flex-col gap-3">
                   <h2 className="font-display text-[26px] leading-[1.15] tracking-[-0.02em] sm:text-headline-lg font-bold text-light-on-surface dark:text-white">
-                    General Cleaning (Cakupan Besar)
+                    {data.featuredService.title}
                   </h2>
                   <p className="font-body text-[14px] leading-[1.65] sm:text-body-md text-light-on-surface-muted dark:text-deep-navy-muted max-w-prose text-pretty">
-                    Pembersihan menyeluruh pada satu gedung penuh secara terpadu, mencakup area
-                    publik, fasad, ruang kerja, hingga fasilitas penunjang untuk berbagai sektor
-                    properti:
+                    {data.featuredService.description}
                   </p>
                 </div>
 
                 <a
-                  href={buildWhatsAppUrl('General Cleaning (Cakupan Besar)')}
+                  href={buildWaUrl(data.featuredService.title)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="shrink-0 inline-flex items-center justify-center w-full lg:w-auto h-12 px-8 rounded-full bg-light-primary dark:bg-white text-white dark:text-deep-navy font-label text-label-lg font-semibold shadow-[0_6px_18px_rgba(11,79,158,0.22)] dark:shadow-[0_6px_20px_rgba(0,0,0,0.2)] transition-all duration-state-change ease-state-change hover:bg-deep-navy dark:hover:bg-light-surface-secondary dark:hover:text-light-primary active:translate-y-[1px] active:scale-[0.99]"
                 >
-                  <span>Konsultasikan Layanan</span>
+                  <span>{data.featuredService.ctaLabel}</span>
                 </a>
               </div>
 
@@ -243,7 +154,7 @@ export default function Layanan() {
                   </svg>
                 </summary>
                 <div className="px-5 pb-5 pt-4 border-t border-light-border/80 dark:border-white/[0.10] flex flex-wrap gap-2">
-                  {servedSectors.map((sector) => (
+                  {data.servedSectors.map((sector) => (
                     <span
                       key={sector}
                       className="inline-flex items-center px-3.5 py-1.5 rounded-full border border-light-border/90 dark:border-white/[0.12] bg-white dark:bg-white/[0.08] font-label text-[13px] text-light-on-surface dark:text-on-deep-navy"
@@ -258,9 +169,9 @@ export default function Layanan() {
 
           {/* Grid 2 columns on desktop, 1 column on mobile for Options 02–07 */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 items-stretch">
-            {serviceOptions.map((item) => (
+            {data.services.map((item) => (
               <article
-                key={item.code}
+                key={item.code + item.primaryCtaHref}
                 className="anim-layanan-card relative overflow-hidden h-full rounded-[28px] lg:rounded-[32px] bg-light-surface-card/90 dark:bg-deep-navy/85 backdrop-blur-xl backdrop-saturate-150 border border-light-border/90 dark:border-white/[0.14] ring-1 ring-inset ring-white/80 dark:ring-white/[0.08] shadow-[0_14px_40px_rgba(11,79,158,0.08),inset_0_1px_0_rgba(255,255,255,0.95)] dark:shadow-[0_18px_48px_rgba(10,25,47,0.24),inset_0_1px_0_rgba(255,255,255,0.16)] p-6 sm:p-8 flex flex-col justify-between gap-6 transition-colors duration-state-change hover:border-light-primary/40 dark:hover:border-white/[0.24]"
               >
                 <div
@@ -295,7 +206,7 @@ export default function Layanan() {
 
                 <footer className="relative z-10 pt-5 border-t border-light-border/90 dark:border-white/[0.12] grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <a
-                    href={buildWhatsAppUrl(item.title)}
+                    href={buildWaUrl(item.title)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center justify-center gap-2 h-12 px-5 rounded-full bg-light-surface-secondary/80 dark:bg-white/[0.08] border border-light-border dark:border-white/[0.14] backdrop-blur-md text-light-on-surface dark:text-on-deep-navy font-label text-label-lg font-semibold transition-all duration-state-change hover:border-light-primary hover:text-light-primary hover:bg-light-primary/[0.05] dark:hover:bg-white/[0.15] dark:hover:border-white/[0.24] dark:hover:text-white active:translate-y-[1px] active:scale-[0.99]"
@@ -332,7 +243,7 @@ export default function Layanan() {
       {/* FLOATING WHATSAPP BUTTON */}
       <div className="fixed bottom-6 right-6 z-40">
         <a
-          href={`https://wa.me/${WHATSAPP_NUMBER}`}
+          href={`https://wa.me/${cleanWa}`}
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Konsultasi via WhatsApp TJBC"

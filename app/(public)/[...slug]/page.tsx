@@ -9,6 +9,7 @@ import KontrakTamanForm from '@/components/sections/layanan/kontrak-taman/Kontra
 import KontrakObForm from '@/components/sections/layanan/kontrak-ob/KontrakObForm';
 import KontrakSatpamForm from '@/components/sections/layanan/kontrak-satpam/KontrakSatpamForm';
 import KontrakSupirForm from '@/components/sections/layanan/kontrak-supir/KontrakSupirForm';
+import { getSiteContent } from '@/lib/cms/server';
 
 export const dynamic = 'force-static';
 export const dynamicParams = false;
@@ -88,20 +89,24 @@ export default async function DynamicSectionPage({
   const key = slug.join('/');
 
   switch (key) {
-    case 'karir':
+    case 'karir': {
+      const karirContent = await getSiteContent('karir');
       return (
         <main className="flex-1 flex flex-col">
-          <Karir />
+          <Karir data={karirContent} />
         </main>
       );
+    }
     case 'karir/lamar':
       return <LamarPosisi />;
-    case 'layanan':
+    case 'layanan': {
+      const layananContent = await getSiteContent('layanan');
       return (
         <main className="flex-1 flex flex-col">
-          <Layanan />
+          <Layanan data={layananContent} />
         </main>
       );
+    }
     case 'layanan/atur-jadwal':
       return <AturJadwalForm />;
     case 'layanan/atur-jadwal-rumah':

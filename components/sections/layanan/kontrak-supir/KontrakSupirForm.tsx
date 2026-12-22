@@ -4,16 +4,29 @@ import { useRef, useState } from 'react';
 import Link from 'next/link';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
+import CustomerIdentityFields from '@/components/sections/layanan/shared/CustomerIdentityFields';
+import PlanningSummaryView from '@/components/sections/layanan/shared/PlanningSummaryView';
+import {
+  EMPTY_CUSTOMER_IDENTITY,
+  submitServicePlanning,
+  type CustomerIdentity,
+  type SubmittedPlanningResult,
+} from '@/lib/layanan/planning-pdf';
 
 export default function KontrakSupirForm() {
   const container = useRef<HTMLDivElement>(null);
+  const [customer, setCustomer] = useState<CustomerIdentity>(EMPTY_CUSTOMER_IDENTITY);
   const [duration, setDuration] = useState('6');
   const [category, setCategory] = useState('Supir Eksekutif / Direksi');
   const [sim, setSim] = useState('SIM A');
   const [driverCount, setDriverCount] = useState('1');
   const [transmission, setTransmission] = useState('Matic & Manual');
   const [area, setArea] = useState('');
-  const [submittedSummary, setSubmittedSummary] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submittedResult, setSubmittedResult] = useState<SubmittedPlanningResult | null>(
+    null
+  );
 
   useGSAP(
     () => {
@@ -31,11 +44,44 @@ export default function KontrakSupirForm() {
     { scope: container }
   );
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setSubmittedSummary(
-      `Pengajuan kontrak ${driverCount} supir (${sim}) selama ${duration} bulan telah kami terima. Tim TJBC akan segera menghubungi Anda.`
-    );
+    setSubmitError(null);
+    setIsSubmitting(true);
+
+    try {
+      const effectiveCustomer: CustomerIdentity = {
+        ...customer,
+        address: area.trim(),
+      };
+      const summaryText = `Pengajuan Kontrak ${driverCount} pengemudi (${category}, ${sim}) selama ${duration} bulan.`;
+
+      const result = await submitServicePlanning({
+        serviceCodePrefix: 'DRV',
+        serviceCategory: '07 / TRANSPORTASI',
+        serviceTitle: 'Kontrak Supir Perusahaan',
+        summaryText,
+        customer: effectiveCustomer,
+        details: [
+          { label: 'Durasi Kontrak', value: `${duration} Bulan` },
+          { label: 'Kategori Pengemudi', value: category },
+          { label: 'Jenis SIM Wajib', value: sim },
+          { label: 'Jumlah Supir', value: `${driverCount} Pengemudi` },
+          { label: 'Transmisi Armada', value: transmission },
+          { label: 'Area Rute & Jam Operasional', value: area },
+        ],
+      });
+
+      setSubmittedResult(result);
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error
+          ? err.message
+          : 'Terjadi kesalahan saat memproses pengajuan kontrak Supir.'
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -118,8 +164,14 @@ export default function KontrakSupirForm() {
               </div>
             </div>
 
-            {!submittedSummary ? (
+            {!submittedResult ? (
               <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+                <CustomerIdentityFields
+                  value={customer}
+                  onChange={setCustomer}
+                  hideAddress
+                />
+
                 {/* Durasi Bekerja */}
                 <div className="flex flex-col gap-1.5">
                   <label
@@ -242,34 +294,33 @@ export default function KontrakSupirForm() {
                   />
                 </div>
 
+                {submitError && (
+                  <div
+                    role="alert"
+                    className="p-3.5 rounded-sm border border-red-300 dark:border-red-500/40 bg-red-50 dark:bg-red-950/30 font-body text-body-md text-red-800 dark:text-red-200"
+                  >
+                    {submitError}
+                  </div>
+                )}
+
                 {/* Single Submit Button */}
                 <div className="pt-4 border-t border-light-border dark:border-dark-border flex justify-end">
                   <button
                     type="submit"
-                    className="w-full sm:w-auto px-7 py-3 rounded-sm bg-deep-navy dark:bg-dark-primary text-on-deep-navy dark:text-dark-on-primary font-label text-label-lg transition-colors duration-state-change hover:bg-brand-blue dark:hover:bg-dark-accent-blue cursor-pointer"
+                    disabled={isSubmitting}
+                    className="w-full sm:w-auto px-7 py-3 rounded-sm bg-deep-navy dark:bg-dark-primary text-on-deep-navy dark:text-dark-on-primary font-label text-label-lg transition-colors duration-state-change hover:bg-brand-blue dark:hover:bg-dark-accent-blue disabled:opacity-50 cursor-pointer"
                   >
-                    <span>Ajukan Kontrak</span>
+                    <span>
+                      {isSubmitting ? 'Membuat PDF & Mengirim Email...' : 'Ajukan Kontrak'}
+                    </span>
                   </button>
                 </div>
               </form>
             ) : (
-              /* Success State */
-              <div className="py-6 flex flex-col gap-4">
-                <span className="inline-flex w-fit px-2.5 py-1 rounded-sm bg-success text-on-success font-mono text-mono-sm uppercase">
-                  PENGAJUAN KONTRAK DITERIMA
-                </span>
-                <p className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
-                  {submittedSummary}
-                </p>
-                <div className="pt-2">
-                  <Link
-                    href="/layanan"
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-sm border border-light-border dark:border-dark-border font-label text-label-lg text-light-on-surface dark:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-state-change"
-                  >
-                    <span>Kembali ke Menu Layanan</span>
-                  </Link>
-                </div>
-              </div>
+              <PlanningSummaryView
+                result={submittedResult}
+                onReset={() => setSubmittedResult(null)}
+              />
             )}
           </div>
         </div>

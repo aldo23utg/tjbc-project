@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import {
   ADMIN_SESSION_COOKIE,
-  encodeAdminSession,
+  ADMIN_SESSION_TTL_SECONDS,
+  signAdminSession,
   validateAdminCredentials,
 } from '@/lib/auth';
 
@@ -19,13 +20,14 @@ export async function POST(request: Request) {
       );
     }
 
+    const signedToken = await signAdminSession(adminUser);
     const response = NextResponse.json({ user: adminUser });
-    response.cookies.set(ADMIN_SESSION_COOKIE, encodeAdminSession(adminUser), {
+    response.cookies.set(ADMIN_SESSION_COOKIE, signedToken, {
       httpOnly: true,
       sameSite: 'lax',
       secure: process.env.NODE_ENV === 'production',
       path: '/',
-      maxAge: 60 * 60 * 8,
+      maxAge: ADMIN_SESSION_TTL_SECONDS,
     });
 
     return response;

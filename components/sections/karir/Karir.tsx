@@ -6,55 +6,19 @@ import { WhatsAppIcon } from '@/components/ui/icons';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import {
+  DEFAULT_KARIR_CONTENT,
+  normalizeWhatsAppDigits,
+} from '@/lib/cms/defaults';
+import type { KarirCmsContent } from '@/lib/cms/types';
 
 gsap.registerPlugin(ScrollTrigger);
 
-interface JobOpening {
-  code: string;
-  status: string;
-  title: string;
-  location: string;
-  description: string;
-  applyRole: string;
+interface KarirProps {
+  data?: KarirCmsContent;
 }
 
-const employeeGuarantees = [
-  'BPJS Kesehatan & Ketenagakerjaan Penuh',
-  'Pelatihan Teknis & Sertifikasi Resmi',
-  'Jenjang Karier Supervisor Lapangan',
-];
-
-const jobOpenings: JobOpening[] = [
-  {
-    code: 'KODE / OPS-01',
-    status: 'FULL-TIME',
-    title: 'Petugas Kebersihan Profesional',
-    location: 'JAKARTA SELATAN & PUSAT',
-    description:
-      'Menjaga standar kebersihan, higienitas, dan estetika area perkantoran komersial mitra TJBC sesuai jadwal inspeksi harian. Diutamakan memiliki pengalaman minimal 1 tahun di gedung perkantoran.',
-    applyRole: 'Petugas Kebersihan Profesional (OPS-01)',
-  },
-  {
-    code: 'KODE / SEC-02',
-    status: 'FULL-TIME',
-    title: 'Petugas Keamanan (Security)',
-    location: 'JABODETABEK',
-    description:
-      'Melaksanakan pengamanan aset gedung, pemeriksaan akses tamu dan kendaraan, serta patroli berkala. Wajib memiliki sertifikat Gada Pratama aktif dan KTA yang masih berlaku.',
-    applyRole: 'Petugas Keamanan / Security (SEC-02)',
-  },
-  {
-    code: 'KODE / DRV-03',
-    status: 'FULL-TIME',
-    title: 'Pengemudi Eksekutif',
-    location: 'JAKARTA SELATAN',
-    description:
-      'Mendukung mobilitas jajaran direksi perusahaan mitra dengan ketepatan waktu dan etika berkendara tinggi. Wajib memiliki SIM A aktif, menguasai rute Jabodetabek, dan berpenampilan rapi.',
-    applyRole: 'Pengemudi Eksekutif (DRV-03)',
-  },
-];
-
-export default function Karir() {
+export default function Karir({ data = DEFAULT_KARIR_CONTENT }: KarirProps) {
   const container = useRef<HTMLDivElement>(null);
 
   useGSAP(
@@ -88,6 +52,8 @@ export default function Karir() {
     { scope: container }
   );
 
+  const cleanWa = normalizeWhatsAppDigits(data.whatsappNumber);
+
   return (
     <div ref={container} className="w-full flex-1 bg-light-surface dark:bg-dark-surface">
       {/* 1. HERO KARIR */}
@@ -98,18 +64,16 @@ export default function Karir() {
               <div className="anim-karir-hero inline-flex items-center gap-3">
                 <span className="w-6 h-px bg-light-primary dark:bg-dark-accent-blue" />
                 <span className="font-mono text-mono-sm uppercase text-light-primary dark:text-dark-accent-blue">
-                  KARIR &amp; REKRUTMEN TJBC
+                  {data.hero.tagline}
                 </span>
               </div>
 
               <h1 className="anim-karir-hero font-display text-display-lg-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance">
-                Bertumbuh Bersama Standar Kerja Profesional.
+                {data.hero.title}
               </h1>
 
               <p className="anim-karir-hero font-body text-body-lg text-light-on-surface-muted dark:text-dark-on-surface-muted max-w-prose text-pretty">
-                PT Tunas Jaya Bersinar Cemerlang membuka peluang karier bagi individu berintegritas
-                yang mengutamakan ketelitian, kedisiplinan, dan pelayanan prima di lingkungan kerja
-                korporat.
+                {data.hero.description}
               </p>
 
               <div className="anim-karir-hero pt-2">
@@ -141,8 +105,8 @@ export default function Karir() {
                 JAMINAN KARYAWAN
               </span>
               <ul className="flex flex-col gap-3 font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
-                {employeeGuarantees.map((item) => (
-                  <li key={item} className="flex items-center gap-2.5">
+                {data.employeeGuarantees.filter(Boolean).map((item, idx) => (
+                  <li key={`${item}-${idx}`} className="flex items-center gap-2.5">
                     <span className="w-1.5 h-1.5 bg-light-primary dark:bg-dark-accent-blue shrink-0" />
                     <span>{item}</span>
                   </li>
@@ -153,7 +117,7 @@ export default function Karir() {
         </div>
       </section>
 
-      {/* 2. LOWONGAN TERBUKA (#lowongan) — 3 Glassmorphism Job Cards */}
+      {/* 2. LOWONGAN TERBUKA (#lowongan) */}
       <section
         id="lowongan"
         className="py-section-sm lg:py-section-lg bg-light-surface-secondary/75 dark:bg-dark-surface"
@@ -169,14 +133,14 @@ export default function Karir() {
               </h2>
             </div>
             <span className="font-mono text-mono-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">
-              {String(jobOpenings.length).padStart(2, '0')} POSISI AKTIF
+              {String(data.jobOpenings.length).padStart(2, '0')} POSISI AKTIF
             </span>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6 items-stretch">
-            {jobOpenings.map((job) => (
+            {data.jobOpenings.map((job) => (
               <article
-                key={job.code}
+                key={job.id ?? job.code}
                 className="anim-karir-jobs relative overflow-hidden h-full rounded-[28px] lg:rounded-[32px] bg-light-surface-card/90 dark:bg-deep-navy/85 backdrop-blur-xl backdrop-saturate-150 border border-light-border/90 dark:border-white/[0.14] ring-1 ring-inset ring-white/80 dark:ring-white/[0.08] shadow-[0_14px_40px_rgba(11,79,158,0.08),inset_0_1px_0_rgba(255,255,255,0.95)] dark:shadow-[0_18px_48px_rgba(10,25,47,0.24),inset_0_1px_0_rgba(255,255,255,0.16)] p-6 sm:p-8 flex flex-col justify-between gap-6 transition-colors duration-state-change hover:border-light-primary/40 dark:hover:border-white/[0.24]"
               >
                 <div
@@ -233,7 +197,7 @@ export default function Karir() {
       {/* FLOATING WHATSAPP BUTTON */}
       <div className="fixed bottom-6 right-6 z-40">
         <a
-          href="https://wa.me/6281294007820"
+          href={`https://wa.me/${cleanWa}`}
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Konsultasi via WhatsApp TJBC"

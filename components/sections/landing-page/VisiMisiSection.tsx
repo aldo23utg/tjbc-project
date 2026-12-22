@@ -4,18 +4,18 @@ import { useRef } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { DEFAULT_LANDING_CONTENT } from '@/lib/cms/defaults';
+import type { LandingCmsContent } from '@/lib/cms/types';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const misiItems = [
-  'Menyelenggarakan layanan kebersihan dan pemeliharaan gedung berbasis prosedur operasional standar (SOP) yang terukur dan diaudit berkala.',
-  'Mengembangkan kompetensi sumber daya manusia melalui pelatihan teknis berkelanjutan, pembinaan etika kerja, dan sertifikasi profesi.',
-  'Menerapkan teknologi peralatan modern dan bahan pembersih ramah lingkungan demi menjaga keberlanjutan aset serta kesehatan penghuni gedung.',
-  'Menjamin kepatuhan penuh terhadap regulasi ketenagakerjaan, keselamatan kerja (K3), dan hak-hak normatif seluruh personel alih daya.',
-  'Membangun kemitraan jangka panjang yang transparan, responsif, dan berorientasi pada efisiensi biaya operasional klien korporasi.',
-];
+interface VisiMisiSectionProps {
+  data?: LandingCmsContent['visiMisi'];
+}
 
-export default function VisiMisiSection() {
+export default function VisiMisiSection({
+  data = DEFAULT_LANDING_CONTENT.visiMisi,
+}: VisiMisiSectionProps) {
   const container = useRef<HTMLElement>(null);
 
   useGSAP(
@@ -61,9 +61,7 @@ export default function VisiMisiSection() {
                   VISI
                 </span>
                 <p className="mt-3 font-body text-[15px] leading-[1.65] sm:text-body-lg font-medium text-light-on-surface dark:text-dark-on-surface text-pretty">
-                  Menjadi mitra strategis terdepan di Indonesia dalam pengelolaan fasilitas,
-                  kebersihan profesional, dan penyediaan tenaga alih daya yang berintegritas serta
-                  berstandar internasional.
+                  {data.visi}
                 </p>
               </div>
             </div>
@@ -74,7 +72,7 @@ export default function VisiMisiSection() {
               </span>
 
               <ol className="mt-5 flex flex-col gap-5 sm:gap-6">
-                {misiItems.map((item, idx) => (
+                {data.misi.filter(Boolean).map((item, idx) => (
                   <li key={idx} className="flex items-start gap-4">
                     <span className="font-mono text-mono-md font-semibold text-light-primary dark:text-dark-accent-blue shrink-0 pt-[2px]">
                       {String(idx + 1).padStart(2, '0')}

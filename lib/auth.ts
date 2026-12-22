@@ -1,8 +1,19 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { AdminUser } from '@/lib/admin/types';
+import {
+  ADMIN_SESSION_COOKIE,
+  ADMIN_SESSION_TTL_SECONDS,
+  signAdminSession,
+  verifyAdminSessionToken,
+} from '@/lib/admin-session';
 
-export const ADMIN_SESSION_COOKIE = 'tjbc_admin_session';
+export {
+  ADMIN_SESSION_COOKIE,
+  ADMIN_SESSION_TTL_SECONDS,
+  signAdminSession,
+  verifyAdminSessionToken,
+};
 
 const DEFAULT_ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@tjbc.co.id';
 const DEFAULT_ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin123';
@@ -22,26 +33,6 @@ export function validateAdminCredentials(email: string, password: string): Admin
   return null;
 }
 
-export function encodeAdminSession(user: AdminUser): string {
-  return Buffer.from(JSON.stringify(user), 'utf-8').toString('base64url');
-}
-
-export function decodeAdminSession(token: string): AdminUser | null {
-  try {
-    const parsed = JSON.parse(Buffer.from(token, 'base64url').toString('utf-8')) as Partial<AdminUser>;
-    if (parsed && typeof parsed.email === 'string' && typeof parsed.name === 'string') {
-      return {
-        email: parsed.email,
-        name: parsed.name,
-        role: typeof parsed.role === 'string' ? parsed.role : 'Admin',
-      };
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
 export const DEFAULT_ADMIN_USER: AdminUser = {
   email: DEFAULT_ADMIN_EMAIL,
   name: DEFAULT_ADMIN_NAME,
@@ -51,8 +42,7 @@ export const DEFAULT_ADMIN_USER: AdminUser = {
 export async function getAdminSession(): Promise<AdminUser | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get(ADMIN_SESSION_COOKIE)?.value;
-  if (!token) return null;
-  return decodeAdminSession(token);
+  return verifyAdminSessionToken(token);
 }
 
 export async function getAdminUserOrDefault(): Promise<AdminUser> {

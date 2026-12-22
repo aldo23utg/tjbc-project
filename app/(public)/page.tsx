@@ -5,23 +5,33 @@ import PortofolioSection from '@/components/sections/landing-page/PortofolioSect
 import KarirSection from '@/components/sections/landing-page/KarirSection';
 import ContactSection from '@/components/sections/landing-page/ContactSection';
 import { WhatsAppIcon } from '@/components/ui/icons';
+import { normalizeWhatsAppDigits } from '@/lib/cms/defaults';
+import { getSiteContent } from '@/lib/cms/server';
 
 export const dynamic = 'force-static';
 
-export default function LandingPage() {
+export default async function LandingPage() {
+  const [landingContent, karirContent] = await Promise.all([
+    getSiteContent('landing'),
+    getSiteContent('karir'),
+  ]);
+
+  const cleanWa = normalizeWhatsAppDigits(landingContent.kontak.whatsapp);
+  const activeJobTitles = karirContent.jobOpenings.map((job) => job.title);
+
   return (
     <main className="flex-1">
-      <HeroSection />
-      <VisiMisiSection />
+      <HeroSection data={landingContent.hero} />
+      <VisiMisiSection data={landingContent.visiMisi} />
       <LayananSection />
-      <PortofolioSection />
-      <KarirSection />
-      <ContactSection />
+      <PortofolioSection data={landingContent.portofolio} />
+      <KarirSection positions={activeJobTitles} />
+      <ContactSection data={landingContent.kontak} />
 
       {/* Floating WhatsApp Button */}
       <div className="fixed bottom-6 right-6 z-40">
         <a
-          href="https://wa.me/6281294007820"
+          href={`https://wa.me/${cleanWa}`}
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Konsultasi via WhatsApp TJBC"

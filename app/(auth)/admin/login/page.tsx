@@ -6,7 +6,7 @@ import { getAdminSession } from '@/lib/auth';
 export default async function AdminLoginPage() {
   const session = await getAdminSession();
   if (session) {
-    redirect('/admin');
+    redirect('/admin/konten');
   }
 
   return (

@@ -4,12 +4,20 @@ import { useRef, useState } from 'react';
 import Link from 'next/link';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
+import CustomerIdentityFields from '@/components/sections/layanan/shared/CustomerIdentityFields';
+import PlanningSummaryView from '@/components/sections/layanan/shared/PlanningSummaryView';
+import {
+  EMPTY_CUSTOMER_IDENTITY,
+  submitServicePlanning,
+  type CustomerIdentity,
+  type SubmittedPlanningResult,
+} from '@/lib/layanan/planning-pdf';
 
 function pad2(n: number) {
   return String(n).padStart(2, '0');
 }
 
-function resizeStrings(arr: (string | null)[], target: number): (string | null)[] {
+function resizeFiles(arr: (File | null)[], target: number): (File | null)[] {
   if (arr.length === target) return arr;
   if (arr.length > target) return arr.slice(0, target);
   return [...arr, ...Array.from({ length: target - arr.length }, () => null)];
@@ -17,11 +25,16 @@ function resizeStrings(arr: (string | null)[], target: number): (string | null)[
 
 export default function KontrakObForm() {
   const container = useRef<HTMLDivElement>(null);
+  const [customer, setCustomer] = useState<CustomerIdentity>(EMPTY_CUSTOMER_IDENTITY);
   const [duration, setDuration] = useState('6');
   const [floors, setFloors] = useState('1');
   const [workers, setWorkers] = useState('2');
-  const [roomFiles, setRoomFiles] = useState<(string | null)[]>([null]);
-  const [submittedSummary, setSubmittedSummary] = useState<string | null>(null);
+  const [roomFiles, setRoomFiles] = useState<(File | null)[]>([null]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submittedResult, setSubmittedResult] = useState<SubmittedPlanningResult | null>(
+    null
+  );
 
   useGSAP(
     () => {
@@ -41,18 +54,51 @@ export default function KontrakObForm() {
 
   const syncRooms = (next: number) => {
     const clamped = Math.max(1, Math.min(30, next || 1));
-    setRoomFiles((prev) => resizeStrings(prev, clamped));
+    setRoomFiles((prev) => resizeFiles(prev, clamped));
   };
 
-  const setRoomFile = (idx: number, name: string | null) => {
-    setRoomFiles((prev) => prev.map((item, i) => (i === idx ? name : item)));
+  const setRoomFile = (idx: number, file: File | null) => {
+    setRoomFiles((prev) => prev.map((item, i) => (i === idx ? file : item)));
   };
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setSubmittedSummary(
-      `Pengajuan kontrak ${workers} personel OB selama ${duration} bulan untuk ${floors} lantai (${roomFiles.length} ruangan) telah kami terima.`
-    );
+    setSubmitError(null);
+    setIsSubmitting(true);
+
+    try {
+      const summaryText = `Pengajuan Kontrak ${workers} personel Office Boy / Girl selama ${duration} bulan untuk ${floors} lantai (${roomFiles.length} ruangan).`;
+      const result = await submitServicePlanning({
+        serviceCodePrefix: 'KOB',
+        serviceCategory: '05 / ALIH DAYA',
+        serviceTitle: 'Kontrak Office Boy / Girl',
+        summaryText,
+        customer,
+        details: [
+          { label: 'Durasi Kontrak', value: `${duration} Bulan` },
+          { label: 'Jumlah Lantai', value: `${floors} Lantai` },
+          { label: 'Jumlah Personel OB', value: `${workers} Personel` },
+          { label: 'Cakupan Ruangan', value: `${roomFiles.length} Ruangan` },
+        ],
+        rooms: roomFiles.map((file, idx) => ({
+          title: `Area Kerja OB — Ruangan ${pad2(idx + 1)}`,
+          description: file
+            ? `Foto area ruangan ${pad2(idx + 1)} (${file.name})`
+            : `Area ruangan ${pad2(idx + 1)} (tanpa lampiran foto)`,
+          file,
+        })),
+      });
+
+      setSubmittedResult(result);
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error
+          ? err.message
+          : 'Terjadi kesalahan saat memproses pengajuan kontrak OB.'
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -135,8 +181,10 @@ export default function KontrakObForm() {
               </div>
             </div>
 
-            {!submittedSummary ? (
+            {!submittedResult ? (
               <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+                <CustomerIdentityFields value={customer} onChange={setCustomer} />
+
                 {/* Durasi Bekerja */}
                 <div className="flex flex-col gap-1.5">
                   <label
@@ -243,7 +291,7 @@ export default function KontrakObForm() {
 
                 {/* Dynamic Room Image Uploads */}
                 <div className="flex flex-col gap-3.5">
-                  {roomFiles.map((fileName, idx) => {
+                  {roomFiles.map((file, idx) => {
                     const num = pad2(idx + 1);
                     return (
                       <div
@@ -256,12 +304,12 @@ export default function KontrakObForm() {
                         <label className="cursor-pointer rounded-sm border border-dashed border-light-border dark:border-dark-border bg-light-surface-card dark:bg-dark-surface-card p-3.5 flex items-center justify-between gap-3 transition-colors duration-state-change hover:border-light-primary dark:hover:border-dark-primary">
                           <span
                             className={`font-body text-body-md truncate ${
-                              fileName
+                              file
                                 ? 'text-light-on-surface dark:text-dark-on-surface'
                                 : 'text-light-on-surface-muted dark:text-dark-on-surface-muted'
                             }`}
                           >
-                            {fileName || `Unggah foto ruangan ${num} (JPG, PNG)`}
+                            {file?.name || `Unggah foto ruangan ${num} (JPG, PNG)`}
                           </span>
                           <span className="shrink-0 px-3 py-1.5 rounded-sm border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">
                             Pilih Foto
@@ -269,7 +317,7 @@ export default function KontrakObForm() {
                           <input
                             type="file"
                             accept="image/*"
-                            onChange={(e) => setRoomFile(idx, e.target.files?.[0]?.name || null)}
+                            onChange={(e) => setRoomFile(idx, e.target.files?.[0] || null)}
                             className="sr-only"
                           />
                         </label>
@@ -278,34 +326,33 @@ export default function KontrakObForm() {
                   })}
                 </div>
 
+                {submitError && (
+                  <div
+                    role="alert"
+                    className="p-3.5 rounded-sm border border-red-300 dark:border-red-500/40 bg-red-50 dark:bg-red-950/30 font-body text-body-md text-red-800 dark:text-red-200"
+                  >
+                    {submitError}
+                  </div>
+                )}
+
                 {/* Single Submit Button */}
                 <div className="pt-4 border-t border-light-border dark:border-dark-border flex justify-end">
                   <button
                     type="submit"
-                    className="w-full sm:w-auto px-7 py-3 rounded-sm bg-deep-navy dark:bg-dark-primary text-on-deep-navy dark:text-dark-on-primary font-label text-label-lg transition-colors duration-state-change hover:bg-brand-blue dark:hover:bg-dark-accent-blue cursor-pointer"
+                    disabled={isSubmitting}
+                    className="w-full sm:w-auto px-7 py-3 rounded-sm bg-deep-navy dark:bg-dark-primary text-on-deep-navy dark:text-dark-on-primary font-label text-label-lg transition-colors duration-state-change hover:bg-brand-blue dark:hover:bg-dark-accent-blue disabled:opacity-50 cursor-pointer"
                   >
-                    <span>Ajukan Kontrak</span>
+                    <span>
+                      {isSubmitting ? 'Membuat PDF & Mengirim Email...' : 'Ajukan Kontrak'}
+                    </span>
                   </button>
                 </div>
               </form>
             ) : (
-              /* Success State */
-              <div className="py-6 flex flex-col gap-4">
-                <span className="inline-flex w-fit px-2.5 py-1 rounded-sm bg-success text-on-success font-mono text-mono-sm uppercase">
-                  PENGAJUAN KONTRAK DITERIMA
-                </span>
-                <p className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
-                  {submittedSummary}
-                </p>
-                <div className="pt-2">
-                  <Link
-                    href="/layanan"
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-sm border border-light-border dark:border-dark-border font-label text-label-lg text-light-on-surface dark:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-state-change"
-                  >
-                    <span>Kembali ke Menu Layanan</span>
-                  </Link>
-                </div>
-              </div>
+              <PlanningSummaryView
+                result={submittedResult}
+                onReset={() => setSubmittedResult(null)}
+              />
             )}
           </div>
         </div>

@@ -4,11 +4,21 @@ import { useRef, useState } from 'react';
 import Link from 'next/link';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
+import CustomerIdentityFields from '@/components/sections/layanan/shared/CustomerIdentityFields';
+import PlanningSummaryView from '@/components/sections/layanan/shared/PlanningSummaryView';
+import {
+  EMPTY_CUSTOMER_IDENTITY,
+  submitServicePlanning,
+  type CustomerIdentity,
+  type PlanningRoomPhotoInput,
+  type SubmittedPlanningResult,
+} from '@/lib/layanan/planning-pdf';
 
 interface RoomEntry {
   name: string;
   description: string;
   fileName: string | null;
+  file: File | null;
 }
 
 interface FloorEntry {
@@ -16,7 +26,7 @@ interface FloorEntry {
 }
 
 function createEmptyRoom(): RoomEntry {
-  return { name: '', description: '', fileName: null };
+  return { name: '', description: '', fileName: null, file: null };
 }
 
 function pad2(n: number) {
@@ -32,9 +42,14 @@ function resizeArray<T>(arr: T[], targetLength: number, factory: () => T): T[] {
 export default function AturJadwalForm() {
   const container = useRef<HTMLDivElement>(null);
   const [cleaningType, setCleaningType] = useState<'lantai' | 'ruangan'>('lantai');
+  const [customer, setCustomer] = useState<CustomerIdentity>(EMPTY_CUSTOMER_IDENTITY);
   const [floors, setFloors] = useState<FloorEntry[]>([{ rooms: [createEmptyRoom()] }]);
   const [roomsOnly, setRoomsOnly] = useState<RoomEntry[]>([createEmptyRoom()]);
-  const [submittedSummary, setSubmittedSummary] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submittedResult, setSubmittedResult] = useState<SubmittedPlanningResult | null>(
+    null
+  );
 
   useGSAP(
     () => {
@@ -98,18 +113,64 @@ export default function AturJadwalForm() {
     );
   };
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (cleaningType === 'lantai') {
-      const totalFloors = floors.length;
-      const totalRooms = floors.reduce((sum, floor) => sum + floor.rooms.length, 0);
-      setSubmittedSummary(
-        `Permintaan pembersihan untuk ${totalFloors} lantai gedung (${totalRooms} ruangan) telah kami terima. Tim operasional TJBC akan segera mengonfirmasi jadwal melalui WhatsApp.`
+    setSubmitError(null);
+    setIsSubmitting(true);
+
+    try {
+      let summaryText = '';
+      let details = [];
+      let rooms: PlanningRoomPhotoInput[] = [];
+
+      if (cleaningType === 'lantai') {
+        const totalFloors = floors.length;
+        const totalRooms = floors.reduce((sum, floor) => sum + floor.rooms.length, 0);
+        summaryText = `Permintaan General Cleaning Cakupan Kecil untuk ${totalFloors} lantai gedung (${totalRooms} ruangan).`;
+        details = [
+          { label: 'Jenis Pembersihan', value: 'Lantai Gedung (Multi Lantai)' },
+          { label: 'Jumlah Lantai', value: `${totalFloors} Lantai` },
+          { label: 'Total Ruangan', value: `${totalRooms} Ruangan` },
+        ];
+        rooms = floors.flatMap((floor, fIdx) =>
+          floor.rooms.map((room, rIdx) => ({
+            title: `Lantai ${pad2(fIdx + 1)} — Ruangan ${pad2(rIdx + 1)}: ${room.name}`,
+            description: room.description,
+            file: room.file,
+          }))
+        );
+      } else {
+        summaryText = `Permintaan General Cleaning Cakupan Kecil untuk ${roomsOnly.length} ruangan spesifik.`;
+        details = [
+          { label: 'Jenis Pembersihan', value: 'Ruangan (Area Spesifik)' },
+          { label: 'Jumlah Ruangan', value: `${roomsOnly.length} Ruangan` },
+        ];
+        rooms = roomsOnly.map((room, rIdx) => ({
+          title: `Ruangan ${pad2(rIdx + 1)}: ${room.name}`,
+          description: room.description,
+          file: room.file,
+        }));
+      }
+
+      const result = await submitServicePlanning({
+        serviceCodePrefix: 'GCP',
+        serviceCategory: '02 / CAKUPAN KECIL',
+        serviceTitle: 'General Cleaning Cakupan Lebih Kecil',
+        summaryText,
+        customer,
+        details,
+        rooms,
+      });
+
+      setSubmittedResult(result);
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error
+          ? err.message
+          : 'Terjadi kesalahan saat memproses dokumen perencanaan.'
       );
-    } else {
-      setSubmittedSummary(
-        `Permintaan pembersihan untuk ${roomsOnly.length} ruangan telah kami terima. Tim operasional TJBC akan segera mengonfirmasi jadwal melalui WhatsApp.`
-      );
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -194,8 +255,9 @@ export default function AturJadwalForm() {
               </div>
             </div>
 
-            {!submittedSummary ? (
+            {!submittedResult ? (
               <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+                <CustomerIdentityFields value={customer} onChange={setCustomer} />
                 {/* Jenis Pembersihan */}
                 <fieldset className="flex flex-col gap-2.5">
                   <legend className="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface mb-2.5">
@@ -403,11 +465,13 @@ export default function AturJadwalForm() {
                                     <input
                                       type="file"
                                       accept="image/*"
-                                      onChange={(e) =>
+                                      onChange={(e) => {
+                                        const f = e.target.files?.[0] || null;
                                         updateFloorRoom(floorIdx, roomIdx, {
-                                          fileName: e.target.files?.[0]?.name || null,
-                                        })
-                                      }
+                                          fileName: f?.name || null,
+                                          file: f,
+                                        });
+                                      }}
                                       className="sr-only"
                                     />
                                   </label>
@@ -545,11 +609,13 @@ export default function AturJadwalForm() {
                               <input
                                 type="file"
                                 accept="image/*"
-                                onChange={(e) =>
+                                onChange={(e) => {
+                                  const f = e.target.files?.[0] || null;
                                   updateRoomOnly(roomIdx, {
-                                    fileName: e.target.files?.[0]?.name || null,
-                                  })
-                                }
+                                    fileName: f?.name || null,
+                                    file: f,
+                                  });
+                                }}
                                 className="sr-only"
                               />
                             </label>
@@ -560,34 +626,33 @@ export default function AturJadwalForm() {
                   </div>
                 )}
 
+                {submitError && (
+                  <div
+                    role="alert"
+                    className="p-3.5 rounded-sm border border-red-300 dark:border-red-500/40 bg-red-50 dark:bg-red-950/30 font-body text-body-md text-red-800 dark:text-red-200"
+                  >
+                    {submitError}
+                  </div>
+                )}
+
                 {/* Single Submit Button */}
                 <div className="pt-4 border-t border-light-border dark:border-dark-border flex justify-end">
                   <button
                     type="submit"
-                    className="w-full sm:w-auto px-7 py-3 rounded-sm bg-deep-navy dark:bg-dark-primary text-on-deep-navy dark:text-dark-on-primary font-label text-label-lg transition-colors duration-state-change hover:bg-brand-blue dark:hover:bg-dark-accent-blue cursor-pointer"
+                    disabled={isSubmitting}
+                    className="w-full sm:w-auto px-7 py-3 rounded-sm bg-deep-navy dark:bg-dark-primary text-on-deep-navy dark:text-dark-on-primary font-label text-label-lg transition-colors duration-state-change hover:bg-brand-blue dark:hover:bg-dark-accent-blue disabled:opacity-50 cursor-pointer"
                   >
-                    <span>Submit Jadwal</span>
+                    <span>
+                      {isSubmitting ? 'Membuat PDF & Mengirim Email...' : 'Submit Jadwal'}
+                    </span>
                   </button>
                 </div>
               </form>
             ) : (
-              /* Success State */
-              <div className="py-6 flex flex-col gap-4">
-                <span className="inline-flex w-fit px-2.5 py-1 rounded-sm bg-success text-on-success font-mono text-mono-sm uppercase">
-                  JADWAL DIAJUKAN
-                </span>
-                <p className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
-                  {submittedSummary}
-                </p>
-                <div className="pt-2">
-                  <Link
-                    href="/layanan"
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-sm border border-light-border dark:border-dark-border font-label text-label-lg text-light-on-surface dark:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-state-change"
-                  >
-                    <span>Kembali ke Menu Layanan</span>
-                  </Link>
-                </div>
-              </div>
+              <PlanningSummaryView
+                result={submittedResult}
+                onReset={() => setSubmittedResult(null)}
+              />
             )}
           </div>
         </div>

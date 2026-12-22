@@ -1,7 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Button from '@/components/admin/layout/Button';
+import CmsStatusBanner, { type SaveFeedback } from '@/components/admin/cms/CmsStatusBanner';
+import type { LandingCmsContent } from '@/lib/cms/types';
 
 const SECTION_BUTTONS = [
   'Hero Section',
@@ -11,52 +13,6 @@ const SECTION_BUTTONS = [
 ] as const;
 
 type SectionName = (typeof SECTION_BUTTONS)[number];
-
-const CURRENT_HERO_IMAGE =
-  'https://lh3.googleusercontent.com/aida/ALJJyrCO5bSaBouNWh0S-XhTY_z_8ohmsfp1xwhyOWxS3oxPCKpoQH4aIdXAhcc7gNYYCKU-mcoseKRGGdTKcTrDjoh5TSGjBeikpAOJFGoJI8SLAhF5D_PmXxrbaJ3o_xCsccxhZb1NQIGDiT8yYB8qlRdy7DcbbJ5538qptnNlafjMozRxOmuVggnn0hquJXXgWXkS4DXX_zAOnqBlKg7voI1FV7rE5NvAYsjdA_JcseXoMsKIvZDbbho';
-
-const INITIAL_MISI_ITEMS = [
-  'Menyelenggarakan layanan kebersihan dan pemeliharaan gedung berbasis prosedur operasional standar (SOP) yang terukur dan diaudit berkala.',
-  'Mengembangkan kompetensi sumber daya manusia melalui pelatihan teknis berkelanjutan, pembinaan etika kerja, dan sertifikasi profesi.',
-  'Menerapkan teknologi peralatan modern dan bahan pembersih ramah lingkungan demi menjaga keberlanjutan aset serta kesehatan penghuni gedung.',
-  'Menjamin kepatuhan penuh terhadap regulasi ketenagakerjaan, keselamatan kerja (K3), dan hak-hak normatif seluruh personel alih daya.',
-  'Membangun kemitraan jangka panjang yang transparan, responsif, dan berorientasi pada efisiensi biaya operasional klien korporasi.',
-];
-
-interface PortfolioReview {
-  id: number;
-  nama: string;
-  pekerjaan: string;
-  instansi: string;
-  review: string;
-}
-
-const INITIAL_REVIEWS: PortfolioReview[] = [
-  {
-    id: 1,
-    nama: 'Hendra Wijaya',
-    pekerjaan: 'Head of General Affairs',
-    instansi: 'PT Graha Sentosa Properti',
-    review:
-      'Kedisiplinan tim kebersihan TJBC terasa sejak bulan pertama. Audit area lobi dan ruang rapat kami selalu melampaui standar SLA tanpa perlu pengawasan berlebih dari tim internal.',
-  },
-  {
-    id: 2,
-    nama: 'Ratna Kusuma',
-    pekerjaan: 'Building Manager',
-    instansi: 'Menara Mandala Sudirman',
-    review:
-      'Area taman dan lanskap kawasan perkantoran kami jauh lebih terawat dan konsisten sepanjang musim. Penjadwalan pemangkasan dan pemupukannya sangat rapi.',
-  },
-  {
-    id: 3,
-    nama: 'Bambang Sutrisno',
-    pekerjaan: 'VP Corporate Services',
-    instansi: 'Bank Nusantara Karya',
-    review:
-      'Untuk pengadaan tenaga pengemudi eksekutif dan petugas keamanan, TJBC memberikan transparansi penuh atas kelengkapan legalitas serta pergantian personel yang cepat.',
-  },
-];
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -71,18 +27,145 @@ const fieldLabelClass =
 const fieldInputClass =
   'w-full px-4 py-3 rounded-[14px] border border-slate-200/85 dark:border-dark-border bg-[#F8FAFC] dark:bg-dark-surface text-[13.5px] text-[#0F1420] dark:text-dark-on-surface placeholder:text-slate-400 dark:placeholder:text-dark-on-surface-muted focus:outline-none focus:border-[#0F1420] dark:focus:border-dark-primary focus:bg-white dark:focus:bg-dark-surface-card transition-colors duration-state-change';
 
-export default function AdminKontenPage() {
+interface LandingKontenEditorProps {
+  initialData: LandingCmsContent;
+  supabaseConfigured: boolean;
+}
+
+export default function LandingKontenEditor({
+  initialData,
+  supabaseConfigured,
+}: LandingKontenEditorProps) {
   const [activeSection, setActiveSection] = useState<SectionName>('Hero Section');
-  const [misiList, setMisiList] = useState<string[]>(INITIAL_MISI_ITEMS);
-  const [reviews, setReviews] = useState<PortfolioReview[]>(INITIAL_REVIEWS);
+  const [content, setContent] = useState<LandingCmsContent>(initialData);
   const [reviewForm, setReviewForm] = useState({
     nama: '',
     pekerjaan: '',
     instansi: '',
     review: '',
   });
+  const [isSaving, setIsSaving] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const [feedback, setFeedback] = useState<SaveFeedback | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  function handleAddReview() {
+  async function persistContent(nextContent: LandingCmsContent, successMessage?: string) {
+    setIsSaving(true);
+    setFeedback(null);
+
+    try {
+      const response = await fetch('/api/admin/konten', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key: 'landing', data: nextContent }),
+      });
+
+      const result = (await response.json()) as { error?: string };
+      if (!response.ok) {
+        setFeedback({
+          type: 'error',
+          message: result.error || 'Gagal menyimpan perubahan konten Landing Page.',
+        });
+        return;
+      }
+
+      setFeedback({
+        type: 'success',
+        message:
+          successMessage ||
+          'Perubahan berhasil disimpan dan halaman utama publik (/) langsung diperbarui.',
+      });
+    } catch {
+      setFeedback({
+        type: 'error',
+        message: 'Tidak dapat terhubung ke server. Periksa koneksi Anda.',
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function handleHeroImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploading(true);
+    setFeedback(null);
+
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const response = await fetch('/api/admin/konten/upload', {
+        method: 'POST',
+        body: formData,
+      });
+
+      const result = (await response.json()) as { publicUrl?: string; error?: string };
+      if (!response.ok || !result.publicUrl) {
+        setFeedback({
+          type: 'error',
+          message: result.error || 'Gagal mengunggah gambar Hero.',
+        });
+        return;
+      }
+
+      const nextContent: LandingCmsContent = {
+        ...content,
+        hero: {
+          ...content.hero,
+          imageUrl: result.publicUrl,
+        },
+      };
+      setContent(nextContent);
+      await persistContent(
+        nextContent,
+        'Gambar Hero baru berhasil diunggah dan halaman utama publik (/) telah diperbarui.'
+      );
+    } catch {
+      setFeedback({
+        type: 'error',
+        message: 'Gagal mengunggah gambar ke server.',
+      });
+    } finally {
+      setIsUploading(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  }
+
+  function handleAddMisi() {
+    setContent((prev) => ({
+      ...prev,
+      visiMisi: {
+        ...prev.visiMisi,
+        misi: [...prev.visiMisi.misi, ''],
+      },
+    }));
+  }
+
+  function handleUpdateMisi(index: number, value: string) {
+    setContent((prev) => ({
+      ...prev,
+      visiMisi: {
+        ...prev.visiMisi,
+        misi: prev.visiMisi.misi.map((item, idx) => (idx === index ? value : item)),
+      },
+    }));
+  }
+
+  function handleRemoveMisi(index: number) {
+    setContent((prev) => ({
+      ...prev,
+      visiMisi: {
+        ...prev.visiMisi,
+        misi: prev.visiMisi.misi.filter((_, idx) => idx !== index),
+      },
+    }));
+  }
+
+  async function handleAddReview() {
     if (
       !reviewForm.nama.trim() ||
       !reviewForm.pekerjaan.trim() ||
@@ -92,46 +175,61 @@ export default function AdminKontenPage() {
       return;
     }
 
+    const reviews = content.portofolio.reviews;
     const nextId =
       reviews.length > 0 ? Math.max(...reviews.map((item) => item.id)) + 1 : 1;
 
-    setReviews((prev) => [
-      {
-        id: nextId,
-        nama: reviewForm.nama.trim(),
-        pekerjaan: reviewForm.pekerjaan.trim(),
-        instansi: reviewForm.instansi.trim(),
-        review: reviewForm.review.trim(),
+    const nextContent: LandingCmsContent = {
+      ...content,
+      portofolio: {
+        reviews: [
+          {
+            id: nextId,
+            nama: reviewForm.nama.trim(),
+            pekerjaan: reviewForm.pekerjaan.trim(),
+            instansi: reviewForm.instansi.trim(),
+            review: reviewForm.review.trim(),
+          },
+          ...reviews,
+        ],
       },
-      ...prev,
-    ]);
+    };
 
+    setContent(nextContent);
     setReviewForm({
       nama: '',
       pekerjaan: '',
       instansi: '',
       review: '',
     });
+    await persistContent(
+      nextContent,
+      'Review portofolio berhasil ditambahkan dan langsung tampil di Landing Page.'
+    );
   }
 
-  function handleRemoveReview(id: number) {
-    setReviews((prev) => prev.filter((item) => item.id !== id));
+  async function handleRemoveReview(id: number) {
+    const nextContent: LandingCmsContent = {
+      ...content,
+      portofolio: {
+        reviews: content.portofolio.reviews.filter((item) => item.id !== id),
+      },
+    };
+    setContent(nextContent);
+    await persistContent(nextContent, 'Review portofolio berhasil dihapus.');
   }
 
-  function handleAddMisi() {
-    setMisiList((prev) => [...prev, '']);
-  }
-
-  function handleUpdateMisi(index: number, value: string) {
-    setMisiList((prev) => prev.map((item, idx) => (idx === index ? value : item)));
-  }
-
-  function handleRemoveMisi(index: number) {
-    setMisiList((prev) => prev.filter((_, idx) => idx !== index));
-  }
+  const misiList = content.visiMisi.misi;
+  const reviews = content.portofolio.reviews;
 
   return (
     <div className="space-y-6">
+      <CmsStatusBanner
+        supabaseConfigured={supabaseConfigured}
+        feedback={feedback}
+        onDismissFeedback={() => setFeedback(null)}
+      />
+
       <div className="flex flex-wrap items-center gap-3">
         {SECTION_BUTTONS.map((label) => (
           <Button
@@ -146,7 +244,6 @@ export default function AdminKontenPage() {
       {activeSection === 'Hero Section' && (
         <section className="rounded-[28px] border border-slate-200/80 dark:border-dark-border bg-white dark:bg-dark-surface-card shadow-[0_8px_30px_rgba(15,23,42,0.04)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.3)] p-6 sm:p-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 lg:divide-x divide-slate-200/75 dark:divide-dark-border">
-            {/* Kolom Kiri: Form Teks Hero */}
             <div className="lg:pr-8 space-y-5">
               <h3 className="font-display font-bold text-[18px] leading-tight text-[#0F1420] dark:text-dark-on-surface">
                 Konten Hero Section
@@ -160,7 +257,13 @@ export default function AdminKontenPage() {
                   <input
                     id="hero-header"
                     type="text"
-                    defaultValue="Standar Baru Pengelolaan Fasilitas & Tenaga Alih Daya."
+                    value={content.hero.header}
+                    onChange={(e) =>
+                      setContent((prev) => ({
+                        ...prev,
+                        hero: { ...prev.hero, header: e.target.value },
+                      }))
+                    }
                     placeholder="Masukkan judul utama hero"
                     className={fieldInputClass}
                   />
@@ -173,7 +276,13 @@ export default function AdminKontenPage() {
                   <textarea
                     id="hero-caption"
                     rows={3}
-                    defaultValue="Mitra korporasi dan residensial untuk General Cleaning, perawatan taman, serta Office Boy/Girl, Satpam Gada Pratama, dan Supir Perusahaan."
+                    value={content.hero.caption}
+                    onChange={(e) =>
+                      setContent((prev) => ({
+                        ...prev,
+                        hero: { ...prev.hero, caption: e.target.value },
+                      }))
+                    }
                     placeholder="Masukkan deskripsi singkat hero"
                     className={`${fieldInputClass} resize-none leading-relaxed`}
                   />
@@ -186,7 +295,13 @@ export default function AdminKontenPage() {
                   <input
                     id="hero-lokasi"
                     type="text"
-                    defaultValue="Surabaya"
+                    value={content.hero.lokasi}
+                    onChange={(e) =>
+                      setContent((prev) => ({
+                        ...prev,
+                        hero: { ...prev.hero, lokasi: e.target.value },
+                      }))
+                    }
                     placeholder="Masukkan lokasi operasional"
                     className={fieldInputClass}
                   />
@@ -196,14 +311,15 @@ export default function AdminKontenPage() {
               <div className="pt-1">
                 <button
                   type="button"
-                  className="inline-flex items-center justify-center h-10 px-7 rounded-full bg-[#0F1420] hover:bg-[#1E293B] text-white dark:bg-dark-primary dark:hover:bg-dark-accent-blue font-label font-semibold text-[13px] leading-none transition-colors duration-state-change cursor-pointer"
+                  disabled={isSaving}
+                  onClick={() => persistContent(content)}
+                  className="inline-flex items-center justify-center h-10 px-7 rounded-full bg-[#0F1420] hover:bg-[#1E293B] text-white dark:bg-dark-primary dark:hover:bg-dark-accent-blue font-label font-semibold text-[13px] leading-none transition-colors duration-state-change disabled:opacity-50 cursor-pointer"
                 >
-                  Simpan Perubahan
+                  {isSaving ? 'Menyimpan...' : 'Simpan Perubahan'}
                 </button>
               </div>
             </div>
 
-            {/* Kolom Kanan: Pratinjau & Upload Gambar */}
             <div className="pt-8 mt-8 border-t border-slate-200/75 dark:border-dark-border lg:pt-0 lg:mt-0 lg:border-t-0 lg:pl-8 space-y-5 flex flex-col justify-between">
               <div className="space-y-4">
                 <h3 className="font-display font-bold text-[18px] leading-tight text-[#0F1420] dark:text-dark-on-surface">
@@ -215,21 +331,30 @@ export default function AdminKontenPage() {
                   <div className="relative overflow-hidden rounded-[20px] border border-slate-200/85 dark:border-dark-border bg-[#F8FAFC] dark:bg-dark-surface aspect-[16/10]">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={CURRENT_HERO_IMAGE}
+                      src={content.hero.imageUrl}
                       alt="Pratinjau gambar hero saat ini"
                       className="w-full h-full object-cover object-center"
                     />
                   </div>
                   <p className="mt-2 font-body text-[12px] text-slate-400 dark:text-dark-on-surface-muted">
-                    Format yang disarankan: JPG, PNG, atau WebP dengan rasio lanskap (4:3 / 16:10).
+                    Format yang disarankan: JPG, PNG, atau WebP (maks. 5 MB) dengan rasio lanskap (4:3 / 16:10).
                   </p>
                 </div>
               </div>
 
               <div className="pt-1">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleHeroImageUpload}
+                  className="sr-only"
+                />
                 <button
                   type="button"
-                  className="inline-flex items-center justify-center gap-2 h-10 px-6 rounded-full bg-[#F1F5F9] hover:bg-slate-200/80 text-[#0F1420] dark:bg-dark-surface-secondary dark:hover:bg-dark-border dark:text-dark-on-surface font-label font-semibold text-[13px] leading-none transition-colors duration-state-change cursor-pointer"
+                  disabled={isUploading || isSaving}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="inline-flex items-center justify-center gap-2 h-10 px-6 rounded-full bg-[#F1F5F9] hover:bg-slate-200/80 text-[#0F1420] dark:bg-dark-surface-secondary dark:hover:bg-dark-border dark:text-dark-on-surface font-label font-semibold text-[13px] leading-none transition-colors duration-state-change disabled:opacity-50 cursor-pointer"
                 >
                   <svg
                     className="w-4 h-4 shrink-0"
@@ -245,7 +370,7 @@ export default function AdminKontenPage() {
                     <polyline points="17 8 12 3 7 8" />
                     <line x1="12" y1="3" x2="12" y2="15" />
                   </svg>
-                  <span>Upload Gambar</span>
+                  <span>{isUploading ? 'Mengunggah...' : 'Upload Gambar'}</span>
                 </button>
               </div>
             </div>
@@ -256,7 +381,6 @@ export default function AdminKontenPage() {
       {activeSection === 'Visi & Misi' && (
         <section className="rounded-[28px] border border-slate-200/80 dark:border-dark-border bg-white dark:bg-dark-surface-card shadow-[0_8px_30px_rgba(15,23,42,0.04)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.3)] p-6 sm:p-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 lg:divide-x divide-slate-200/75 dark:divide-dark-border">
-            {/* Kolom Kiri: Visi */}
             <div className="lg:pr-8 space-y-5 flex flex-col justify-between">
               <div className="space-y-4">
                 <h3 className="font-display font-bold text-[18px] leading-tight text-[#0F1420] dark:text-dark-on-surface">
@@ -270,7 +394,13 @@ export default function AdminKontenPage() {
                   <textarea
                     id="visi-perusahaan"
                     rows={7}
-                    defaultValue="Menjadi mitra strategis terdepan di Indonesia dalam pengelolaan fasilitas, kebersihan profesional, dan penyediaan tenaga alih daya yang berintegritas serta berstandar internasional."
+                    value={content.visiMisi.visi}
+                    onChange={(e) =>
+                      setContent((prev) => ({
+                        ...prev,
+                        visiMisi: { ...prev.visiMisi, visi: e.target.value },
+                      }))
+                    }
                     placeholder="Masukkan pernyataan visi perusahaan"
                     className={`${fieldInputClass} resize-y min-h-[180px] leading-relaxed`}
                   />
@@ -280,14 +410,15 @@ export default function AdminKontenPage() {
               <div className="pt-1">
                 <button
                   type="button"
-                  className="inline-flex items-center justify-center h-10 px-7 rounded-full bg-[#0F1420] hover:bg-[#1E293B] text-white dark:bg-dark-primary dark:hover:bg-dark-accent-blue font-label font-semibold text-[13px] leading-none transition-colors duration-state-change cursor-pointer"
+                  disabled={isSaving}
+                  onClick={() => persistContent(content)}
+                  className="inline-flex items-center justify-center h-10 px-7 rounded-full bg-[#0F1420] hover:bg-[#1E293B] text-white dark:bg-dark-primary dark:hover:bg-dark-accent-blue font-label font-semibold text-[13px] leading-none transition-colors duration-state-change disabled:opacity-50 cursor-pointer"
                 >
-                  Simpan Perubahan
+                  {isSaving ? 'Menyimpan...' : 'Simpan Perubahan'}
                 </button>
               </div>
             </div>
 
-            {/* Kolom Kanan: Misi (dinamis dapat ditambah) */}
             <div className="pt-8 mt-8 border-t border-slate-200/75 dark:border-dark-border lg:pt-0 lg:mt-0 lg:border-t-0 lg:pl-8 space-y-5">
               <div className="flex items-center justify-between gap-3">
                 <h3 className="font-display font-bold text-[18px] leading-tight text-[#0F1420] dark:text-dark-on-surface">
@@ -359,10 +490,8 @@ export default function AdminKontenPage() {
 
       {activeSection === 'Portofolio' && (
         <div className="space-y-6">
-          {/* Kartu Form Tambah Review */}
           <section className="rounded-[28px] border border-slate-200/80 dark:border-dark-border bg-white dark:bg-dark-surface-card shadow-[0_8px_30px_rgba(15,23,42,0.04)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.3)] p-6 sm:p-8">
             <div className="grid grid-cols-1 lg:grid-cols-2 lg:divide-x divide-slate-200/75 dark:divide-dark-border">
-              {/* Kolom Kiri: Identitas Pemberi Review */}
               <div className="lg:pr-8 space-y-5">
                 <h3 className="font-display font-bold text-[18px] leading-tight text-[#0F1420] dark:text-dark-on-surface">
                   Tambah Review Portofolio
@@ -419,7 +548,6 @@ export default function AdminKontenPage() {
                 </div>
               </div>
 
-              {/* Kolom Kanan: Isi Review & Tombol Tambahkan */}
               <div className="pt-8 mt-8 border-t border-slate-200/75 dark:border-dark-border lg:pt-0 lg:mt-0 lg:border-t-0 lg:pl-8 space-y-5 flex flex-col justify-between">
                 <div className="space-y-4">
                   <h3 className="font-display font-bold text-[18px] leading-tight text-[#0F1420] dark:text-dark-on-surface">
@@ -446,17 +574,17 @@ export default function AdminKontenPage() {
                 <div className="pt-1">
                   <button
                     type="button"
+                    disabled={isSaving}
                     onClick={handleAddReview}
-                    className="inline-flex items-center justify-center h-10 px-7 rounded-full bg-[#0F1420] hover:bg-[#1E293B] text-white dark:bg-dark-primary dark:hover:bg-dark-accent-blue font-label font-semibold text-[13px] leading-none transition-colors duration-state-change cursor-pointer"
+                    className="inline-flex items-center justify-center h-10 px-7 rounded-full bg-[#0F1420] hover:bg-[#1E293B] text-white dark:bg-dark-primary dark:hover:bg-dark-accent-blue font-label font-semibold text-[13px] leading-none transition-colors duration-state-change disabled:opacity-50 cursor-pointer"
                   >
-                    Tambahkan
+                    {isSaving ? 'Menyimpan...' : 'Tambahkan'}
                   </button>
                 </div>
               </div>
             </div>
           </section>
 
-          {/* Daftar Review di Bawahnya */}
           <section className="rounded-[28px] border border-slate-200/80 dark:border-dark-border bg-white dark:bg-dark-surface-card shadow-[0_8px_30px_rgba(15,23,42,0.04)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.3)] p-6 sm:p-8 space-y-5">
             <div className="flex items-center justify-between gap-3">
               <h3 className="font-display font-bold text-[18px] leading-tight text-[#0F1420] dark:text-dark-on-surface">
@@ -505,8 +633,9 @@ export default function AdminKontenPage() {
                     <div className="pt-1 flex justify-end">
                       <button
                         type="button"
+                        disabled={isSaving}
                         onClick={() => handleRemoveReview(item.id)}
-                        className="inline-flex items-center justify-center h-8 px-5 rounded-full bg-white dark:bg-dark-surface-card border border-slate-200/85 dark:border-dark-border text-slate-600 dark:text-dark-on-surface-muted hover:border-red-300 hover:bg-red-50 hover:text-red-600 dark:hover:border-red-500/40 dark:hover:bg-red-950/30 dark:hover:text-red-400 font-label font-semibold text-[12px] leading-none transition-colors duration-state-change cursor-pointer"
+                        className="inline-flex items-center justify-center h-8 px-5 rounded-full bg-white dark:bg-dark-surface-card border border-slate-200/85 dark:border-dark-border text-slate-600 dark:text-dark-on-surface-muted hover:border-red-300 hover:bg-red-50 hover:text-red-600 dark:hover:border-red-500/40 dark:hover:bg-red-950/30 dark:hover:text-red-400 font-label font-semibold text-[12px] leading-none transition-colors duration-state-change disabled:opacity-50 cursor-pointer"
                       >
                         Hapus
                       </button>
@@ -522,7 +651,6 @@ export default function AdminKontenPage() {
       {activeSection === 'Kontak' && (
         <section className="rounded-[28px] border border-slate-200/80 dark:border-dark-border bg-white dark:bg-dark-surface-card shadow-[0_8px_30px_rgba(15,23,42,0.04)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.3)] p-6 sm:p-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 lg:divide-x divide-slate-200/75 dark:divide-dark-border">
-            {/* Kolom Kiri: Informasi Kontak */}
             <div className="lg:pr-8 space-y-5 flex flex-col justify-between">
               <div className="space-y-4">
                 <h3 className="font-display font-bold text-[18px] leading-tight text-[#0F1420] dark:text-dark-on-surface">
@@ -536,7 +664,13 @@ export default function AdminKontenPage() {
                   <input
                     id="kontak-email"
                     type="email"
-                    defaultValue="info@tjbc.co.id"
+                    value={content.kontak.email}
+                    onChange={(e) =>
+                      setContent((prev) => ({
+                        ...prev,
+                        kontak: { ...prev.kontak, email: e.target.value },
+                      }))
+                    }
                     placeholder="Masukkan alamat email kantor"
                     className={fieldInputClass}
                   />
@@ -549,7 +683,13 @@ export default function AdminKontenPage() {
                   <input
                     id="kontak-telepon"
                     type="tel"
-                    defaultValue="(021) 7883-4510"
+                    value={content.kontak.telepon}
+                    onChange={(e) =>
+                      setContent((prev) => ({
+                        ...prev,
+                        kontak: { ...prev.kontak, telepon: e.target.value },
+                      }))
+                    }
                     placeholder="Masukkan nomor telepon kantor"
                     className={fieldInputClass}
                   />
@@ -562,7 +702,13 @@ export default function AdminKontenPage() {
                   <input
                     id="kontak-whatsapp"
                     type="tel"
-                    defaultValue="+62 812-9400-7820"
+                    value={content.kontak.whatsapp}
+                    onChange={(e) =>
+                      setContent((prev) => ({
+                        ...prev,
+                        kontak: { ...prev.kontak, whatsapp: e.target.value },
+                      }))
+                    }
                     placeholder="Masukkan nomor WhatsApp"
                     className={fieldInputClass}
                   />
@@ -575,7 +721,13 @@ export default function AdminKontenPage() {
                   <textarea
                     id="kontak-lokasi"
                     rows={3}
-                    defaultValue="Jl. TB Simatupang Kav. 18, Gedung Graha Cemerlang Lt. 4, Cilandak, Jakarta Selatan 12430"
+                    value={content.kontak.lokasi}
+                    onChange={(e) =>
+                      setContent((prev) => ({
+                        ...prev,
+                        kontak: { ...prev.kontak, lokasi: e.target.value },
+                      }))
+                    }
                     placeholder="Masukkan alamat lengkap kantor"
                     className={`${fieldInputClass} resize-none leading-relaxed`}
                   />
@@ -585,21 +737,21 @@ export default function AdminKontenPage() {
               <div className="pt-1">
                 <button
                   type="button"
-                  className="inline-flex items-center justify-center h-10 px-7 rounded-full bg-[#0F1420] hover:bg-[#1E293B] text-white dark:bg-dark-primary dark:hover:bg-dark-accent-blue font-label font-semibold text-[13px] leading-none transition-colors duration-state-change cursor-pointer"
+                  disabled={isSaving}
+                  onClick={() => persistContent(content)}
+                  className="inline-flex items-center justify-center h-10 px-7 rounded-full bg-[#0F1420] hover:bg-[#1E293B] text-white dark:bg-dark-primary dark:hover:bg-dark-accent-blue font-label font-semibold text-[13px] leading-none transition-colors duration-state-change disabled:opacity-50 cursor-pointer"
                 >
-                  Simpan Perubahan
+                  {isSaving ? 'Menyimpan...' : 'Simpan Perubahan'}
                 </button>
               </div>
             </div>
 
-            {/* Kolom Kanan: Jam Operasional */}
             <div className="pt-8 mt-8 border-t border-slate-200/75 dark:border-dark-border lg:pt-0 lg:mt-0 lg:border-t-0 lg:pl-8 space-y-5">
               <h3 className="font-display font-bold text-[18px] leading-tight text-[#0F1420] dark:text-dark-on-surface">
                 Jam Operasional
               </h3>
 
               <div className="space-y-4">
-                {/* Weekdays */}
                 <div className="rounded-[18px] border border-slate-200/80 dark:border-dark-border bg-[#F8FAFC]/70 dark:bg-dark-surface/60 p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-sans font-semibold text-[13px] text-[#0F1420] dark:text-dark-on-surface">
@@ -617,7 +769,19 @@ export default function AdminKontenPage() {
                       <input
                         id="jam-weekdays-buka"
                         type="time"
-                        defaultValue="08:00"
+                        value={content.kontak.jamOperasional.weekdaysBuka}
+                        onChange={(e) =>
+                          setContent((prev) => ({
+                            ...prev,
+                            kontak: {
+                              ...prev.kontak,
+                              jamOperasional: {
+                                ...prev.kontak.jamOperasional,
+                                weekdaysBuka: e.target.value,
+                              },
+                            },
+                          }))
+                        }
                         className={fieldInputClass}
                       />
                     </div>
@@ -628,14 +792,25 @@ export default function AdminKontenPage() {
                       <input
                         id="jam-weekdays-tutup"
                         type="time"
-                        defaultValue="17:00"
+                        value={content.kontak.jamOperasional.weekdaysTutup}
+                        onChange={(e) =>
+                          setContent((prev) => ({
+                            ...prev,
+                            kontak: {
+                              ...prev.kontak,
+                              jamOperasional: {
+                                ...prev.kontak.jamOperasional,
+                                weekdaysTutup: e.target.value,
+                              },
+                            },
+                          }))
+                        }
                         className={fieldInputClass}
                       />
                     </div>
                   </div>
                 </div>
 
-                {/* Sabtu */}
                 <div className="rounded-[18px] border border-slate-200/80 dark:border-dark-border bg-[#F8FAFC]/70 dark:bg-dark-surface/60 p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-sans font-semibold text-[13px] text-[#0F1420] dark:text-dark-on-surface">
@@ -653,7 +828,19 @@ export default function AdminKontenPage() {
                       <input
                         id="jam-sabtu-buka"
                         type="time"
-                        defaultValue="08:00"
+                        value={content.kontak.jamOperasional.sabtuBuka}
+                        onChange={(e) =>
+                          setContent((prev) => ({
+                            ...prev,
+                            kontak: {
+                              ...prev.kontak,
+                              jamOperasional: {
+                                ...prev.kontak.jamOperasional,
+                                sabtuBuka: e.target.value,
+                              },
+                            },
+                          }))
+                        }
                         className={fieldInputClass}
                       />
                     </div>
@@ -664,14 +851,25 @@ export default function AdminKontenPage() {
                       <input
                         id="jam-sabtu-tutup"
                         type="time"
-                        defaultValue="13:00"
+                        value={content.kontak.jamOperasional.sabtuTutup}
+                        onChange={(e) =>
+                          setContent((prev) => ({
+                            ...prev,
+                            kontak: {
+                              ...prev.kontak,
+                              jamOperasional: {
+                                ...prev.kontak.jamOperasional,
+                                sabtuTutup: e.target.value,
+                              },
+                            },
+                          }))
+                        }
                         className={fieldInputClass}
                       />
                     </div>
                   </div>
                 </div>
 
-                {/* Minggu */}
                 <div className="rounded-[18px] border border-slate-200/80 dark:border-dark-border bg-[#F8FAFC]/70 dark:bg-dark-surface/60 p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-sans font-semibold text-[13px] text-[#0F1420] dark:text-dark-on-surface">
@@ -689,7 +887,19 @@ export default function AdminKontenPage() {
                       <input
                         id="jam-minggu-buka"
                         type="time"
-                        defaultValue=""
+                        value={content.kontak.jamOperasional.mingguBuka}
+                        onChange={(e) =>
+                          setContent((prev) => ({
+                            ...prev,
+                            kontak: {
+                              ...prev.kontak,
+                              jamOperasional: {
+                                ...prev.kontak.jamOperasional,
+                                mingguBuka: e.target.value,
+                              },
+                            },
+                          }))
+                        }
                         className={fieldInputClass}
                       />
                     </div>
@@ -700,7 +910,19 @@ export default function AdminKontenPage() {
                       <input
                         id="jam-minggu-tutup"
                         type="time"
-                        defaultValue=""
+                        value={content.kontak.jamOperasional.mingguTutup}
+                        onChange={(e) =>
+                          setContent((prev) => ({
+                            ...prev,
+                            kontak: {
+                              ...prev.kontak,
+                              jamOperasional: {
+                                ...prev.kontak.jamOperasional,
+                                mingguTutup: e.target.value,
+                              },
+                            },
+                          }))
+                        }
                         className={fieldInputClass}
                       />
                     </div>

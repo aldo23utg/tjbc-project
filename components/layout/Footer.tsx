@@ -1,6 +1,20 @@
 import Link from 'next/link';
+import { DEFAULT_LANDING_CONTENT } from '@/lib/cms/defaults';
+import type { LandingCmsContent } from '@/lib/cms/types';
 
-export default function Footer() {
+interface FooterProps {
+  kontak?: LandingCmsContent['kontak'];
+}
+
+export default function Footer({
+  kontak = DEFAULT_LANDING_CONTENT.kontak,
+}: FooterProps) {
+  const telHref = `tel:${kontak.telepon.replace(/[^\d+]/g, '')}`;
+  const jamWeekdays =
+    kontak.jamOperasional.weekdaysBuka && kontak.jamOperasional.weekdaysTutup
+      ? `${kontak.jamOperasional.weekdaysBuka} — ${kontak.jamOperasional.weekdaysTutup} WIB`
+      : 'TUTUP';
+
   return (
     <footer className="bg-deep-navy text-on-deep-navy border-t border-deep-navy-border pb-24">
       <div className="max-w-7xl mx-auto px-6 lg:px-12 pt-16 pb-8">
@@ -61,21 +75,21 @@ export default function Footer() {
           <div className="lg:col-span-3 flex flex-col gap-3">
             <span className="font-mono text-mono-sm uppercase text-deep-navy-muted">KONTAK</span>
             <ul className="flex flex-col gap-2.5 font-body text-body-md text-deep-navy-muted">
-              <li>Jl. TB Simatupang Kav. 18, Jakarta Selatan 12430</li>
+              <li>{kontak.lokasi}</li>
               <li>
                 <a
-                  href="mailto:info@tjbc.co.id"
+                  href={`mailto:${kontak.email}`}
                   className="text-on-deep-navy hover:text-dark-accent-blue transition-colors duration-state-change"
                 >
-                  info@tjbc.co.id
+                  {kontak.email}
                 </a>
               </li>
               <li>
                 <a
-                  href="tel:+622178834510"
+                  href={telHref}
                   className="font-mono text-body-md text-on-deep-navy hover:text-dark-accent-blue transition-colors duration-state-change"
                 >
-                  (021) 7883-4510
+                  {kontak.telepon}
                 </a>
               </li>
             </ul>
@@ -87,7 +101,7 @@ export default function Footer() {
             </span>
             <div className="flex flex-col gap-1 font-body text-body-md text-deep-navy-muted">
               <span>Senin — Jumat</span>
-              <span className="font-mono text-mono-sm text-on-deep-navy">08:00 — 17:00 WIB</span>
+              <span className="font-mono text-mono-sm text-on-deep-navy">{jamWeekdays}</span>
             </div>
           </div>
         </div>
